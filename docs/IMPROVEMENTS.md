@@ -238,25 +238,6 @@ two quantisations, served by the existing fixture server.
 
 ## Block J — Generate an image from a prompt
 
-### §PB81 Running out of memory during generation
-
-`MemoryFailures` already recognises out-of-memory from the ONNX side. The generation
-layer gets the same classification for the engine's errors, and an ordered fallback,
-each step logged and named in the status bar:
-
-The engine already does the first two on its own (spike/diffusion/README.md): auto-fit
-streams what does not fit from RAM, and a VAE decode that runs out retries in tiles; the
-layer names them when the log says so.
-
-1. Full GPU fails: retry with the transformer offloaded to RAM.
-2. Offload fails at this size: retry with VAE tiling (decoding in tiles), which is where most 8 GB cards run out at 1024 px and above.
-3. Still failing: say which memory ran out and offer the next quantisation down, or a smaller size, rather than switching to the CPU silently, since a 20B model on the CPU takes many minutes per image.
-
-System RAM is checked before loading against the catalog's figures (PB72), so a model
-that cannot fit is refused with the reason before anything loads, instead of Windows
-paging the whole machine to a halt. What worked is remembered per model and size, so the
-next run starts from it.
-
 ### §PB82 From Create into the editor
 
 Each result has Edit, which opens it in the editor as if it were a photo, with the

@@ -101,18 +101,11 @@ internal sealed class NativeEngine : IEngine
         generate.BatchCount = 1;
         generate.SampleParams.SampleSteps = request.Steps;
         generate.SampleParams.Guidance.TxtCfg = request.Guidance;
+        generate.VaeTilingParams.Enabled = request.VaeTiling ? (byte)1 : (byte)0;
         bool ok = Native.generate_image(context, ref generate, out nint result);
         if (!ok || result == 0)
         {
-            if (cancelled)
-            {
-                return null;
-            }
-
-            lock (errors)
-            {
-                throw new GenerationFailedException(errors.Count > 0 ? string.Join(" ", errors.TakeLast(3)) : "The engine returned no image.");
-            }
+            return cancelled ? null : throw Failed();
         }
 
         try
@@ -139,12 +132,7 @@ internal sealed class NativeEngine : IEngine
 
     public void Dispose()
     {
-        if (context != 0)
-        {
-            Native.free_sd_ctx(context);
-            context = 0;
-        }
-
+        Unload();
         strings.ForEach(Marshal.FreeCoTaskMem);
         strings.Clear();
         GC.KeepAlive(log);
@@ -158,12 +146,7 @@ internal sealed class NativeEngine : IEngine
             return;
         }
 
-        if (context != 0)
-        {
-            Native.free_sd_ctx(context);
-            context = 0;
-        }
-
+        Unload();
         SdCtxParams parameters = default;
         Native.sd_ctx_params_init(ref parameters);
         parameters.DiffusionModelPath = Utf8(request.DiffusionModel);
@@ -184,6 +167,33 @@ internal sealed class NativeEngine : IEngine
         }
 
         loaded = wanted;
+    }
+
+    private GenerationFailedException Failed()
+    {
+        string said;
+        lock (errors)
+        {
+            said = errors.Count > 0 ? string.Join(" ", errors.TakeLast(3)) : "The engine returned no image.";
+        }
+
+        if (GenerationMemoryFailures.Classify(said) != GenerationMemory.None)
+        {
+            Unload(); // PB81: a retry that fits starts from a context nothing is half-allocated in.
+        }
+
+        return new GenerationFailedException(said);
+    }
+
+    private void Unload()
+    {
+        if (context != 0)
+        {
+            Native.free_sd_ctx(context);
+            context = 0;
+        }
+
+        loaded = null;
     }
 
     private nint Utf8(string value)
@@ -215,7 +225,9 @@ internal sealed class NativeEngine : IEngine
 /// A stand-in with the engine's shape and none of its weight, so the process seam is tested on
 /// any desk: it loads, samples and decodes in steps, honours a cancel after the current step, and
 /// writes a gradient. A prompt of "crash" ends the process mid-run and "hang" ignores a cancel,
-/// which is how the tests reach a native crash and a cancel that does not land.
+/// which is how the tests reach a native crash and a cancel that does not land. PB81's memory
+/// failures, in ggml's own words: "oom-gpu" runs out of video memory until the model is in RAM,
+/// "oom-vae" runs out decoding until it is tiled, and "oom-ram" runs out of RAM whatever is tried.
 /// </summary>
 internal sealed class FakeEngine : IEngine
 {
@@ -225,6 +237,17 @@ internal sealed class FakeEngine : IEngine
     {
         cancelled = false;
         progress(new GenerationProgress(GenerationStage.Loading, 1, 1));
+        switch (request.Prompt)
+        {
+            case "oom-gpu" when !request.Offload:
+            case "oom-vae" when !request.Offload:
+                throw new GenerationFailedException("ggml_backend_cuda_buffer_type_alloc_buffer: allocating 11520.00 MiB on device 0: cudaMalloc failed: out of memory");
+            case "oom-vae" when !request.VaeTiling:
+                throw new GenerationFailedException("ggml_gallocr_reserve_n: failed to allocate CUDA0 buffer of size 6442450944");
+            case "oom-ram":
+                throw new GenerationFailedException("ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 12079595520");
+        }
+
         for (int step = 1; step <= request.Steps; step++)
         {
             Thread.Sleep(20);

@@ -15,6 +15,7 @@ namespace Revelei.Generation;
 /// <param name="Seed">The seed, which with the rest makes the image reproducible.</param>
 /// <param name="Offload">Keep the weights in RAM and stream them, for a model larger than video memory.</param>
 /// <param name="NegativePrompt">What to avoid, for a model that uses one.</param>
+/// <param name="VaeTiling">Decode the image in tiles, which is where most 8 GB cards run out at 1024 px and above (PB81).</param>
 public sealed record GenerationRequest(
     string DiffusionModel,
     string TextEncoder,
@@ -26,7 +27,8 @@ public sealed record GenerationRequest(
     float Guidance = 1,
     long Seed = 42,
     bool Offload = false,
-    string? NegativePrompt = null);
+    string? NegativePrompt = null,
+    bool VaeTiling = false);
 
 /// <summary>What a generation is doing.</summary>
 public enum GenerationStage

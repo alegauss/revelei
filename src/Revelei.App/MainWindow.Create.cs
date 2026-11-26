@@ -76,6 +76,7 @@ public partial class MainWindow
     private static readonly TimeSpan CreateIdle = TimeSpan.FromMinutes(10);
 
     private GenerationClient? generation;
+    private readonly GenerationFits generationFits = new(GenerationFits.DefaultPath);
 
     private CancellationTokenSource? generating;
 
@@ -288,6 +289,7 @@ public partial class MainWindow
             CreateStatus.Text = CreateText.Line(p, clock.Elapsed, firstStep is { } at ? DateTime.UtcNow - at : null);
         });
         Progress<RgbaImage> preview = new(frame => CreateImage.Source = Bitmap(frame));
+        Progress<string> notices = new(notice => CreateStatus.Text = notice);
         try
         {
             RgbaImage? image = null;
@@ -299,7 +301,7 @@ public partial class MainWindow
                 GenerationRequest request = new(
                     model.Transformer, model.TextEncoder, model.Vae, prompt, shape.Width, shape.Height, steps, guidance, seed + i, offload,
                     CreateNegativeRow.Visibility == Visibility.Visible && CreateNegative.Text.Trim() is { Length: > 0 } avoid ? avoid : null);
-                image = await GenerateLoggedAsync(model, request, progress, preview, generating.Token).ConfigureAwait(true);
+                image = await GenerateLoggedAsync(model, request, progress, preview, notices, generating.Token).ConfigureAwait(true);
                 BitmapSource shown = Bitmap(image);
                 CreateImage.Source = shown;
                 createResults.Add(new CreateResult(shown, Thumbnail(shown), prompt, model.Name, shape, steps, guidance, seed + i));
@@ -320,6 +322,10 @@ public partial class MainWindow
         {
             CreateStatus.Text = $"The image could not be made: {failure.Message}";
         }
+        catch (GenerationOutOfMemoryException failure)
+        {
+            CreateStatus.Text = $"The image could not be made: {failure.Message}";
+        }
         finally
         {
             generating.Dispose();
@@ -333,17 +339,28 @@ public partial class MainWindow
     /// Generates one image and logs it in the operation log like any operation (PB76), so the
     /// Models card shows how long this model takes here; Create and Test speed both come here.
     /// </summary>
-    private async Task<RgbaImage> GenerateLoggedAsync(GenerationModel model, GenerationRequest request, IProgress<GenerationProgress> progress, IProgress<RgbaImage>? preview, CancellationToken cancellation)
+    private async Task<RgbaImage> GenerateLoggedAsync(GenerationModel model, GenerationRequest request, IProgress<GenerationProgress> progress, IProgress<RgbaImage>? preview, IProgress<string> notices, CancellationToken cancellation)
     {
+        // PB81: a model the catalog's figures say this PC's RAM cannot hold is refused before it
+        // loads, rather than Windows paging the whole machine to a halt.
+        if (model.Verdict is { Fit: Fit.DoesNotFit } refused)
+        {
+            throw new GenerationOutOfMemoryException($"{model.Title} does not fit this PC: {refused.Reason}") { Memory = GenerationMemory.System };
+        }
+
         generation ??= new GenerationClient(Path.Combine(AppContext.BaseDirectory, "Revelei.Generation.Host.exe"), Options.EngineArguments!);
         Stopwatch clock = Stopwatch.StartNew();
-        RgbaImage image = await generation.GenerateAsync(request, progress, cancellation, preview).ConfigureAwait(true);
+        (RgbaImage image, GenerationRequest used) = await FittingGeneration.GenerateAsync(generation, request, generationFits, notices, progress, cancellation, preview).ConfigureAwait(true);
         log.Append(new OperationRecord(
             DateTimeOffset.Now, "generate", model.Name, model.Quantisation, EngineLabel, null,
-            request.Width, request.Height, 0, request.Steps, [], clock.Elapsed.TotalMilliseconds, "ok"));
+            used.Width, used.Height, 0, used.Steps, Fallbacks(used), clock.Elapsed.TotalMilliseconds, "ok"));
         StartCreateIdle();
         return image;
     }
+
+    // What the operation log records of a run that had to retry to fit (PB81).
+    private static string[] Fallbacks(GenerationRequest used) =>
+        [.. new[] { used.Offload ? "model in RAM" : null, used.VaeTiling ? "VAE tiling" : null }.OfType<string>()];
 
     // What ran it, as the Models card names it: the engine folder's own name (cuda, vulkan, engine).
     private string EngineLabel => Options.Engine == "fake"

@@ -151,9 +151,14 @@ public partial class MainWindow
                 Revelei.Generation.SpeedTest.Request(model.Transformer, model.TextEncoder, model.Vae, model.Defaults.Steps, model.Defaults.Guidance, model.Verdict?.Fit == Fit.RunsSlower),
                 progress,
                 null,
+                new Progress<string>(notice => row?.ShowProgress(notice)),
                 generating.Token).ConfigureAwait(true);
         }
         catch (Revelei.Generation.GenerationFailedException failure)
+        {
+            DownloadStatus.Text = $"The speed test of {model.Title} failed: {failure.Message}";
+        }
+        catch (Revelei.Generation.GenerationOutOfMemoryException failure)
         {
             DownloadStatus.Text = $"The speed test of {model.Title} failed: {failure.Message}";
         }
