@@ -56,7 +56,8 @@ public partial class MainWindow
         format,
         Quality: (int)ExportQuality.Value,
         Background: ExportBackground.SelectedIndex == 1 ? Brand.JpegNight : Brand.JpegPaper,
-        MetadataFrom: KeepMetadata.IsChecked == true ? ImagePath : null);
+        MetadataFrom: KeepMetadata.IsChecked == true ? ImagePath : null,
+        Parameters: generatedWith);
 
     // PB63: the SaveAs command, which the card's Save as…, the toolbar's and Ctrl+S share.
     private void CanSaveAs(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = Exportable is not null;

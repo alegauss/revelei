@@ -89,7 +89,12 @@
         { "locator": "List#CreateResults > ListItem[order=left]", "act": "select", "reads": "selected", "expect": "selected", "named": "the image is chosen from the strip" },
         { "locator": "Button#CreateEdit", "act": "invoke", "named": "Edit is pressed" },
         { "locator": "Text#ImageInfo", "act": "read", "reads": "name", "expect": "z-image-turbo-seed-42.png — 1024 × 1024", "named": "the editor shows it under the model and seed" },
-        { "locator": "Button#CreateButton", "act": "read", "reads": "name", "expect": "Create", "named": "and Create is closed" }
+        { "locator": "Button#CreateButton", "act": "read", "reads": "name", "expect": "Create", "named": "and Create is closed" },
+        { "locator": "Text#GeneratedWith", "act": "read", "reads": "name", "expect": "Generated with Z-Image Turbo · seed 42 · 8 steps · A red fox in the snow", "named": "the editor says what made it" },
+        { "locator": "Button#UseInCreate", "act": "invoke", "named": "Use in Create is pressed" },
+        { "locator": "Edit#CreateSeed", "act": "read", "reads": "value", "expect": "42", "named": "Create has its seed back, though a new one was drawn after it was made" },
+        { "locator": "CheckBox#CreateSeedLock", "act": "read", "reads": "toggle", "expect": "On", "named": "and kept" },
+        { "locator": "Button#CreateClose", "act": "invoke", "named": "Create is closed" }
       ]
     },
 

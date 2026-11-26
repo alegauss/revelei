@@ -23,7 +23,8 @@ public enum ImageFormat
 /// <param name="Lossless">WebP only: write it lossless.</param>
 /// <param name="Background">The colour transparency is flattened onto for JPEG, as 8-bit R, G, B.</param>
 /// <param name="MetadataFrom">A source file whose camera details to keep (PB45); JPEG only, see <see cref="ImageEncoder.CarriesMetadata"/>.</param>
-public sealed record EncodeOptions(ImageFormat Format, int Quality = 92, bool Lossless = false, (byte R, byte G, byte B)? Background = null, string? MetadataFrom = null);
+/// <param name="Parameters">PB82: what generated the image, written into a PNG or JPEG (<see cref="EmbeddedParameters"/>).</param>
+public sealed record EncodeOptions(ImageFormat Format, int Quality = 92, bool Lossless = false, (byte R, byte G, byte B)? Background = null, string? MetadataFrom = null, GenerationParameters? Parameters = null);
 
 /// <summary>
 /// Writes an <see cref="RgbaImage"/> to a file (PB25). PNG and JPEG go through WIC, Windows' own
@@ -107,6 +108,11 @@ public static class ImageEncoder
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(options), options.Format, "Unknown format.");
+            }
+
+            if (options.Parameters is { } parameters)
+            {
+                EmbeddedParameters.Write(partial, options.Format, parameters.ToText());
             }
 
             File.Move(partial, path, overwrite: true);

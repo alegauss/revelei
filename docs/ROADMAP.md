@@ -31,12 +31,12 @@
 
 ## Block J — Generate an image from a prompt
 
-- 🛠 **PB82** (deps: PB80 ✅) **A generated image cannot be upscaled, edited or exported, and its prompt and seed are lost once saved** — The prompt and seed written into the exported PNG, JPEG and WebP, and read back by Create. → §PB82
 - 💭 **PB83** (deps: PB73 ✅, PB78 ✅) **The installer carries no generation engine, so a fresh install could not generate even after a model is downloaded** — The goal is one download for everything: the native engine ships with Revelei, with its license, and the larger GPU-specific backend arrives like a model. → §PB83
 - 📋 **PB94** (deps: PB78 ✅) **Generation takes only a prompt: no image or mask reaches the engine, so a picture cannot be extended or edited** — stable-diffusion.cpp already does image-to-image, inpainting and reference editing, and the host leaves those inputs zeroed. → §PB94
 - 📋 **PB95** (deps: PB79 ✅) **A model has exactly one text encoder, so FLUX (CLIP-L plus T5-XXL), Fill and Kontext included, cannot be listed or run** — FLUX.1 Fill is the local model that extends a picture as well as a paid service, and FLUX runs on an 8 GB card with offload. → §PB95
 - 📋 **PB96** (deps: PB94, PB95) **No operation widens a picture to another shape, so a portrait key art cannot become a 16:9 thumbnail locally** — Jogarei TV pays Ideogram's reframe for every thumbnail, and an outpaint that keeps the original's pixels does the same job here. → §PB96
 - 📋 **PB97** (deps: PB78 ✅) **Generation is reachable only through the window: no CLI lets a script ask for an image and get the file back** — An unattended pipeline needs Revelei the way jogarei's TV uses VoiceStudio: a CLI that runs headless and returns the file. → §PB97
+- 📋 **PB98** (deps: PB82 ✅) **A WebP exported from a generated image loses its prompt and seed, which PNG and JPEG keep** — SkiaSharp writes WebP without metadata, so a person exporting WebP cannot make the image again or send its settings back to Create. → §PB98
 
 ## Done when — PB90
 
@@ -45,12 +45,6 @@
   the -Register package creates one image (Revelei.Generation.Host.exe starts from the
   package folder) and comes back up with package identity after the models folder is
   moved.
-
-## Done when — PB82
-
-- **An exported generated image carries its prompt, model and seed** A PNG exported from
-  an edited result holds them in a tEXt or iTXt chunk and a JPEG or WebP in XMP; opening
-  that file in Create fills the settings back.
 
 ## Non-goals
 

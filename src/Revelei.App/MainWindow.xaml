@@ -371,6 +371,14 @@
         <!-- PB27: the caption; how it is compared sits beside the toolbar above (PB63). -->
         <TextBlock x:Name="ImageInfo" DockPanel.Dock="Top" AutomationProperties.AutomationId="ImageInfo"
                    Style="{StaticResource SectionHeader}" Margin="2,0,0,8" />
+        <!-- PB82: what made a generated image, from Create or from a file that carries it. -->
+        <DockPanel x:Name="GeneratedWithRow" DockPanel.Dock="Top" Margin="2,0,0,8" Visibility="Collapsed">
+          <Button x:Name="UseInCreate" AutomationProperties.AutomationId="UseInCreate" DockPanel.Dock="Right" Content="Use in Create"
+                  Padding="10,2" Margin="8,0,0,0" VerticalAlignment="Center" Click="OnUseInCreateClick"
+                  ToolTip="Opens Create with the settings this image was made with" />
+          <TextBlock x:Name="GeneratedWith" AutomationProperties.AutomationId="GeneratedWith" Style="{StaticResource StatCaption}"
+                     TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        </DockPanel>
         <!-- PB67: the crop editor's bar, above the photo since nothing WPF draws can lie over the
              surface: the aspect, the rectangle's size in the photo's own pixels, Apply (Enter)
              and Cancel (Esc). -->

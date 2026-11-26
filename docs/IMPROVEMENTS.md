@@ -238,22 +238,6 @@ two quantisations, served by the existing fixture server.
 
 ## Block J — Generate an image from a prompt
 
-### §PB82 From Create into the editor
-
-Each result has Edit, which opens it in the editor as if it were a photo, with the
-history starting from the generated image, so Upscale, Restore faces, Remove background,
-the basic edits and Export all apply as they do today.
-
-The prompt, negative prompt, model and quantisation, size, steps, guidance, sampler and
-seed are written into the exported file: a PNG `tEXt`/`iTXt` chunk (the convention other
-generators use, so their tools can read it), and XMP for JPEG and WebP. Opening a file
-that carries them in Create fills the settings back, and the editor shows a small
-"Generated with ..." line.
-
-Results are also saved automatically to a Generated folder (in Pictures by default,
-changeable), named by date and seed, so closing the app never loses an image; the export
-flow stays for choosing format and place.
-
 ### §PB83 Shipping the engine
 
 The installer (`build/installer.iss`, `build-installer.cmd`) carries the engine build
@@ -375,3 +359,22 @@ What it takes:
   failed run and from a cancelled one (Ctrl+C cancels the host cleanly).
 - A missing model is a refusal naming it and how to get it, never a silent download.
 - Documented in docs/COMMAND-LINE.md beside the app's flags.
+
+### §PB98 Generation parameters in a WebP
+
+PB82 writes a generated image's parameters into a PNG (an `iTXt` chunk keyed
+`parameters`) and a JPEG (an XMP packet in APP1), in `EmbeddedParameters`
+(src/Revelei.Imaging/GenerationParameters.cs). A WebP is left without them, because
+SkiaSharp, which encodes Revelei's WebP, writes no metadata.
+
+WebP keeps XMP in an `XMP ` chunk of its RIFF container, which only the extended layout
+allows: the file must start with a `VP8X` chunk whose flags byte has the XMP bit (0x04)
+set, and its canvas width and height (24-bit, minus one). SkiaSharp writes the simple
+layout (`VP8 ` or `VP8L` alone) for an opaque image and `VP8X` with `ALPH` for one with
+alpha. So `EmbeddedParameters.Write` for WebP: add a `VP8X` when there is none (flags
+0x04, the image's size), or set the bit in the one there; append the `XMP ` chunk (the
+same packet the JPEG carries, padded to an even length); and rewrite the RIFF size.
+`Read` walks the chunks for `XMP `.
+
+Done when a WebP exported from an edited result reads back in Create, and still decodes
+in WIC and SkiaSharp.

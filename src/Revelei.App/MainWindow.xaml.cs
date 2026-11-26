@@ -76,6 +76,7 @@ public partial class MainWindow : Window
         }
 
         RgbaImage image;
+        GenerationParameters? parameters;
         try
         {
             if (!File.Exists(full))
@@ -83,7 +84,7 @@ public partial class MainWindow : Window
                 throw new FileNotFoundException($"{name} was not found.", full);
             }
 
-            image = await Task.Run(() => ImageDecoder.Decode(full)).ConfigureAwait(true);
+            (image, parameters) = await Task.Run(() => (ImageDecoder.Decode(full), GenerationParameters.Parse(EmbeddedParameters.Read(full)))).ConfigureAwait(true);
         }
         catch (Exception failure) when (failure is IOException or InvalidDataException or UnauthorizedAccessException)
         {
@@ -93,6 +94,7 @@ public partial class MainWindow : Window
 
         ImagePath = full;
         ImageName = name;
+        ShowGeneratedWith(parameters);
 
         OpenError.Visibility = Visibility.Collapsed;
         DropZone.Visibility = Visibility.Collapsed;

@@ -38,13 +38,14 @@ public static class GeneratedImages
     /// <param name="folder">The Generated folder.</param>
     /// <param name="made">When it was made.</param>
     /// <param name="seed">Its seed.</param>
+    /// <param name="parameters">What made it, written into the PNG so it can be made again.</param>
     /// <returns>The file written.</returns>
-    public static string Save(RgbaImage image, string folder, DateTime made, long seed)
+    public static string Save(RgbaImage image, string folder, DateTime made, long seed, GenerationParameters? parameters = null)
     {
         ArgumentNullException.ThrowIfNull(image);
         Directory.CreateDirectory(folder);
         string path = PathFor(folder, made, seed);
-        ImageEncoder.Save(image, path, new EncodeOptions(ImageFormat.Png));
+        ImageEncoder.Save(image, path, new EncodeOptions(ImageFormat.Png, Parameters: parameters));
         return path;
     }
 }

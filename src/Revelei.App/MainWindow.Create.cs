@@ -43,7 +43,8 @@ public sealed record CreateShape(string Label, int Width, int Height)
 /// <param name="Guidance">Its guidance.</param>
 /// <param name="Seed">Its seed, which with the rest makes it again.</param>
 /// <param name="Pixels">The image as the engine made it, which Edit opens in the editor (PB82).</param>
-public sealed record CreateResult(BitmapSource Image, BitmapSource Thumbnail, string Prompt, string Model, CreateShape Shape, int Steps, float Guidance, long Seed, RgbaImage Pixels)
+/// <param name="Parameters">What made it, which every file it is saved as carries (PB82).</param>
+public sealed record CreateResult(BitmapSource Image, BitmapSource Thumbnail, string Prompt, string Model, CreateShape Shape, int Steps, float Guidance, long Seed, RgbaImage Pixels, GenerationParameters Parameters)
 {
     /// <summary>What the strip says of it.</summary>
     public string Label => string.Create(CultureInfo.CurrentCulture, $"Seed {Seed} · {Shape.Width} × {Shape.Height}");
@@ -189,13 +190,13 @@ public partial class MainWindow
     private string GeneratedFolder => generatedFolder ?? Options.GeneratedFolder;
 
     /// <summary>PB82: saves an image to the Generated folder as soon as it is made; a failure is said, never thrown.</summary>
-    private async Task SaveGeneratedAsync(RgbaImage image, long seed)
+    private async Task SaveGeneratedAsync(RgbaImage image, GenerationParameters parameters)
     {
         string folder = GeneratedFolder;
         DateTime made = DateTime.Now;
         try
         {
-            string path = await Task.Run(() => GeneratedImages.Save(image, folder, made, seed)).ConfigureAwait(true);
+            string path = await Task.Run(() => GeneratedImages.Save(image, folder, made, parameters.Seed, parameters)).ConfigureAwait(true);
             CreateSaved.Text = $"Saved {Path.GetFileName(path)} in {folder}.";
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or InvalidOperationException)
@@ -231,6 +232,7 @@ public partial class MainWindow
         OnCreateClick(this, new RoutedEventArgs());
         ImagePath = null;
         ImageName = result.FileName;
+        ShowGeneratedWith(result.Parameters);
         OpenError.Visibility = Visibility.Collapsed;
         DropZone.Visibility = Visibility.Collapsed;
         Viewer.Visibility = Visibility.Visible;
@@ -253,22 +255,58 @@ public partial class MainWindow
 
     private void OnCreateUseSettingsClick(object sender, RoutedEventArgs e)
     {
-        if (CreateResults.SelectedItem is not CreateResult result)
+        if (CreateResults.SelectedItem is CreateResult result)
         {
-            return;
+            ApplyCreateSettings(result.Parameters);
         }
+    }
 
-        if (CreateModel.ItemsSource is IEnumerable<CreateModelChoice> models && models.FirstOrDefault(m => m.Model.Name == result.Model) is { } model)
+    // PB82: the settings an image was made with, from the strip or from a file that carries them.
+    private void ApplyCreateSettings(GenerationParameters made)
+    {
+        if (CreateModel.ItemsSource is IEnumerable<CreateModelChoice> models && models.FirstOrDefault(m => m.Model.Name == made.Model) is { } model)
         {
             CreateModel.SelectedItem = model;
         }
 
-        CreatePrompt.Text = result.Prompt;
-        CreateAspect.SelectedItem = result.Shape;
-        CreateSteps.Text = result.Steps.ToString(CultureInfo.CurrentCulture);
-        CreateGuidance.Text = result.Guidance.ToString("0.0#", CultureInfo.CurrentCulture);
-        CreateSeed.Text = result.Seed.ToString(CultureInfo.InvariantCulture);
+        CreatePrompt.Text = made.Prompt;
+        CreateNegative.Text = made.NegativePrompt ?? string.Empty;
+        if (CreateShape.All.FirstOrDefault(s => s.Width == made.Width && s.Height == made.Height) is { } shape)
+        {
+            CreateAspect.SelectedItem = shape;
+        }
+
+        CreateSteps.Text = made.Steps.ToString(CultureInfo.CurrentCulture);
+        CreateGuidance.Text = made.Guidance.ToString("0.0#", CultureInfo.CurrentCulture);
+        CreateSeed.Text = made.Seed.ToString(CultureInfo.InvariantCulture);
         CreateSeedLock.IsChecked = true;
+    }
+
+    // PB82: what made the image the editor shows, when it was generated; Export writes it into the file.
+    private GenerationParameters? generatedWith;
+
+    private void ShowGeneratedWith(GenerationParameters? parameters)
+    {
+        generatedWith = parameters;
+        GeneratedWithRow.Visibility = parameters is null ? Visibility.Collapsed : Visibility.Visible;
+        GeneratedWith.Text = parameters is null
+            ? string.Empty
+            : string.Create(CultureInfo.CurrentCulture, $"Generated with {FirstUse.NameOf(parameters.Model)} · seed {parameters.Seed} · {parameters.Steps} steps · {parameters.Prompt}");
+    }
+
+    private void OnUseInCreateClick(object sender, RoutedEventArgs e)
+    {
+        if (generatedWith is not { } made)
+        {
+            return;
+        }
+
+        if (CreatePanel.Visibility != Visibility.Visible)
+        {
+            OnCreateClick(this, new RoutedEventArgs());
+        }
+
+        ApplyCreateSettings(made);
     }
 
     private void OnCreateModelChanged(object sender, SelectionChangedEventArgs e)
@@ -367,8 +405,9 @@ public partial class MainWindow
                 image = await GenerateLoggedAsync(model, request, progress, preview, notices, generating.Token).ConfigureAwait(true);
                 BitmapSource shown = Bitmap(image);
                 CreateImage.Source = shown;
-                createResults.Add(new CreateResult(shown, Thumbnail(shown), prompt, model.Name, shape, steps, guidance, seed + i, image));
-                await SaveGeneratedAsync(image, seed + i).ConfigureAwait(true);
+                GenerationParameters made = new(prompt, request.NegativePrompt, model.Name, model.Quantisation, image.Width, image.Height, steps, guidance, seed + i);
+                createResults.Add(new CreateResult(shown, Thumbnail(shown), prompt, model.Name, shape, steps, guidance, seed + i, image, made));
+                await SaveGeneratedAsync(image, made).ConfigureAwait(true);
             }
 
             string seeds = count == 1 ? $"seed {seed}" : $"seeds {seed} to {seed + count - 1}";
