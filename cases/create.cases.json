@@ -74,6 +74,7 @@
 
     {
       // PB81: the fake engine's "oom-ram" runs out of RAM whatever is tried, and "oom-gpu" out of video memory until the model is in RAM.
+      // The desk's generation-fits.json remembers an earlier run's offload, so the message may name the model in RAM too.
       "name": "a generation that runs out of memory retries to fit, and says which memory ran out when nothing does",
       "catches": "a generation that fails with the engine's raw words on an out-of-memory it could have fitted, or that gives up without naming the memory and what to try",
       "filed": "PB81",
@@ -83,7 +84,7 @@
         { "locator": "Button#DropZoneCreate", "act": "invoke", "named": "Create one is pressed on the empty window" },
         { "locator": "Edit#CreatePrompt", "act": "set value", "with": "oom-ram", "reads": "value", "expect": "oom-ram", "named": "a prompt that runs out of RAM is written" },
         { "locator": "Button#CreateGenerate", "act": "invoke", "named": "Generate is pressed" },
-        { "locator": "Text#CreateStatus", "act": "read", "reads": "name", "expect": "The image could not be made: System memory ran out even with the image decoded in tiles. Try the next quantisation down, or a smaller size.", "named": "it says which memory ran out and what to try" },
+        { "locator": "Text#CreateStatus", "act": "read", "reads": "name", "matches": "^The image could not be made: System memory ran out even with (the model in RAM and )?the image decoded in tiles\\. Try the next quantisation down, or a smaller size\\.$", "named": "it says which memory ran out and what to try" },
         { "locator": "Edit#CreatePrompt", "act": "set value", "with": "oom-gpu", "reads": "value", "expect": "oom-gpu", "named": "a prompt that runs out of video memory is written" },
         { "locator": "Button#CreateGenerate", "act": "invoke", "named": "Generate is pressed again" },
         { "locator": "Text#CreateStatus", "act": "read", "reads": "name", "matches": "^Done in \\d+ s · 1024 × 1024 · seed \\d+\\.$", "named": "it is made with the model in RAM" },
