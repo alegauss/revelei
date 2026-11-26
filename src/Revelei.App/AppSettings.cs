@@ -10,7 +10,8 @@ namespace Revelei.App;
 /// </summary>
 /// <param name="ModelsFolder">Where downloaded models live, or null for <see cref="AppOptions.DefaultModels"/>.</param>
 /// <param name="Prompt">PB80: the last prompt Create generated from, kept between sessions.</param>
-public sealed record AppSettings(string? ModelsFolder = null, string? Prompt = null)
+/// <param name="GeneratedFolder">PB82: where Create saves every image, or null for <see cref="GeneratedImages.DefaultFolder"/>.</param>
+public sealed record AppSettings(string? ModelsFolder = null, string? Prompt = null, string? GeneratedFolder = null)
 {
     private static readonly JsonSerializerOptions Options = new()
     {

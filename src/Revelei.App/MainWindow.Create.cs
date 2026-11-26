@@ -140,6 +140,7 @@ public partial class MainWindow
             CreateResults.ItemsSource = createResults;
             CreatePrompt.Text = AppSettings.Load(AppSettings.DefaultPath).Prompt ?? string.Empty;
             CreateSeed.Text = NewSeed();
+            CreateSaved.Text = $"Each image is saved in {GeneratedFolder}.";
         }
 
         bool engine = Options.EngineArguments is not null;
@@ -179,6 +180,38 @@ public partial class MainWindow
             CreateDownloadRecommended.IsEnabled = false;
             CreateStatus.Text = "Downloading. The Models panel shows how far it is, and Create offers it once it is in.";
             RunQueue();
+        }
+    }
+
+    // PB82: the folder chosen with Change… this session, else the one the run started with.
+    private string? generatedFolder;
+
+    private string GeneratedFolder => generatedFolder ?? Options.GeneratedFolder;
+
+    /// <summary>PB82: saves an image to the Generated folder as soon as it is made; a failure is said, never thrown.</summary>
+    private async Task SaveGeneratedAsync(RgbaImage image, long seed)
+    {
+        string folder = GeneratedFolder;
+        DateTime made = DateTime.Now;
+        try
+        {
+            string path = await Task.Run(() => GeneratedImages.Save(image, folder, made, seed)).ConfigureAwait(true);
+            CreateSaved.Text = $"Saved {Path.GetFileName(path)} in {folder}.";
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            CreateSaved.Text = $"Could not save to {folder}: {failure.Message} Export still saves it.";
+        }
+    }
+
+    private void OnCreateGeneratedFolderClick(object sender, RoutedEventArgs e)
+    {
+        Microsoft.Win32.OpenFolderDialog dialog = new() { Title = "Where should Revelei save the images it makes?", InitialDirectory = GeneratedFolder };
+        if (dialog.ShowDialog(this) == true)
+        {
+            generatedFolder = dialog.FolderName;
+            (AppSettings.Load(AppSettings.DefaultPath) with { GeneratedFolder = dialog.FolderName }).Save(AppSettings.DefaultPath);
+            CreateSaved.Text = $"Each image is saved in {GeneratedFolder}.";
         }
     }
 
@@ -335,6 +368,7 @@ public partial class MainWindow
                 BitmapSource shown = Bitmap(image);
                 CreateImage.Source = shown;
                 createResults.Add(new CreateResult(shown, Thumbnail(shown), prompt, model.Name, shape, steps, guidance, seed + i, image));
+                await SaveGeneratedAsync(image, seed + i).ConfigureAwait(true);
             }
 
             string seeds = count == 1 ? $"seed {seed}" : $"seeds {seed} to {seed + count - 1}";

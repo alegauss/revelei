@@ -13,7 +13,7 @@
         { "from": "cases/fixtures/generation/shared/fake-text-encoder", "to": "models/.shared/fake-text-encoder" },
         { "from": "cases/fixtures/generation/shared/fake-vae", "to": "models/.shared/fake-vae" }
       ],
-      "arguments": ["--models", "{files}/models", "--engine", "fake", "--provider", "cpu"],
+      "arguments": ["--models", "{files}/models", "--engine", "fake", "--provider", "cpu", "--generated", "{files}/generated"],
       "shareable": false
     },
     {
@@ -84,6 +84,7 @@
         { "locator": "Edit#CreatePrompt", "act": "set value", "with": "A red fox in the snow", "reads": "value", "expect": "A red fox in the snow", "named": "a prompt is written" },
         { "locator": "Button#CreateGenerate", "act": "invoke", "named": "Generate is pressed" },
         { "locator": "Text#CreateStatus", "act": "read", "reads": "name", "matches": "^Done in \\d+ s · 1024 × 1024 · seed 42\\.$", "named": "the image is made" },
+        { "locator": "Text#CreateSaved", "act": "read", "reads": "name", "matches": "^Saved \\d{4}-\\d{2}-\\d{2} \\d{6} seed 42\\.png in .*generated\\.$", "named": "it is saved to the Generated folder at once, named by date and seed" },
         { "locator": "Button#CreateEdit", "act": "read", "reads": "enabled", "expect": "not enabled", "named": "Edit waits for an image to be chosen" },
         { "locator": "List#CreateResults > ListItem[order=left]", "act": "select", "reads": "selected", "expect": "selected", "named": "the image is chosen from the strip" },
         { "locator": "Button#CreateEdit", "act": "invoke", "named": "Edit is pressed" },

@@ -547,6 +547,14 @@
               </ListBox.ItemTemplate>
             </ListBox>
           </DockPanel>
+          <!-- PB82: every image is saved to the Generated folder as it is made; Change picks another. -->
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+            <Button x:Name="CreateGeneratedFolder" AutomationProperties.AutomationId="CreateGeneratedFolder" DockPanel.Dock="Right"
+                    Content="Change…" Padding="10,2" Margin="6,0,0,0" VerticalAlignment="Center" Click="OnCreateGeneratedFolderClick"
+                    ToolTip="Choose where Revelei saves the images it makes" />
+            <TextBlock x:Name="CreateSaved" AutomationProperties.AutomationId="CreateSaved"
+                       Style="{StaticResource StatCaption}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </DockPanel>
           <TextBlock x:Name="CreateStatus" AutomationProperties.AutomationId="CreateStatus" DockPanel.Dock="Bottom"
                      Style="{StaticResource StatCaption}" TextWrapping="Wrap" Margin="0,8,0,0" />
           <Border Style="{StaticResource GroupCard}">

@@ -22,6 +22,8 @@ public enum QualityMode
 /// <param name="Manifest">A manifest file to download models from instead of the pinned one (PB59).</param>
 /// <param name="ChosenModels">PB74: the models folder the person chose, from <see cref="AppSettings"/>; --models overrides it.</param>
 /// <param name="Engine">PB80: the generation engine's folder, or "fake" for the UI cases' stand-in; else the one beside the app.</param>
+/// <param name="Generated">PB82: the folder Create saves every image to for this run, instead of the chosen one.</param>
+/// <param name="ChosenGenerated">PB82: the Generated folder the person chose, from <see cref="AppSettings"/>; --generated overrides it.</param>
 public sealed record AppOptions(
     string? Open = null,
     string? Models = null,
@@ -30,8 +32,13 @@ public sealed record AppOptions(
     QualityMode? Quality = null,
     string? Manifest = null,
     string? ChosenModels = null,
-    string? Engine = null)
+    string? Engine = null,
+    string? Generated = null,
+    string? ChosenGenerated = null)
 {
+    /// <summary>Where Create saves every image (PB82): --generated, else the chosen folder, else Pictures\Revelei Generated.</summary>
+    public string GeneratedFolder => Generated ?? ChosenGenerated ?? GeneratedImages.DefaultFolder;
+
     /// <summary>%LOCALAPPDATA%\Revelei\models, where downloaded models go unless --models says otherwise.</summary>
     public static string DefaultModels =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Revelei", "models");
@@ -84,7 +91,7 @@ public sealed record ParsedCommandLine(AppOptions? Options, string? Error)
 /// </summary>
 public static class CommandLine
 {
-    private static readonly string[] Flags = ["--open", "--models", "--provider", "--export", "--quality", "--manifest", "--engine"];
+    private static readonly string[] Flags = ["--open", "--models", "--provider", "--export", "--quality", "--manifest", "--engine", "--generated"];
 
     /// <summary>Parses the arguments after the executable's name.</summary>
     /// <param name="args">The arguments.</param>
@@ -173,7 +180,8 @@ public static class CommandLine
                 Export: given.GetValueOrDefault("--export"),
                 Quality: quality,
                 Manifest: manifest,
-                Engine: engine),
+                Engine: engine,
+                Generated: given.GetValueOrDefault("--generated")),
             null);
     }
 

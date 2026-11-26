@@ -24,8 +24,9 @@ public partial class App : Application
             return;
         }
 
-        // PB74: the models folder the person chose, unless --models names one for this run.
-        MainWindow window = new(parsed.Options! with { ChosenModels = AppSettings.Load(AppSettings.DefaultPath).ModelsFolder });
+        // PB74: the models folder the person chose, unless --models names one for this run; PB82 the same for --generated.
+        AppSettings settings = AppSettings.Load(AppSettings.DefaultPath);
+        MainWindow window = new(parsed.Options! with { ChosenModels = settings.ModelsFolder, ChosenGenerated = settings.GeneratedFolder });
         MainWindow = window;
         window.Show();
     }

@@ -51,6 +51,37 @@ public sealed class CommandLineTests
     }
 
     [Fact]
+    public void GeneratedNamesTheFolderCreateSavesToOverTheChosenOne()
+    {
+        // PB82: Pictures\Revelei Generated, unless the person chose another or --generated names one.
+        Assert.Equal(GeneratedImages.DefaultFolder, new AppOptions().GeneratedFolder);
+        Assert.Equal("chosen", new AppOptions(ChosenGenerated: "chosen").GeneratedFolder);
+        Assert.Equal("given", (CommandLine.Parse(["--generated", "given"]).Options! with { ChosenGenerated = "chosen" }).GeneratedFolder);
+    }
+
+    [Fact]
+    public void AGeneratedImageIsSavedByDateAndSeedWithoutOverwritingAnother()
+    {
+        // PB82: two images in the same second with the same seed keep both.
+        string folder = Path.Combine(Path.GetTempPath(), "pb82-generated-" + Guid.NewGuid().ToString("N"));
+        DateTime made = new(2026, 11, 26, 18, 45, 12, DateTimeKind.Local);
+        try
+        {
+            Revelei.Imaging.RgbaImage image = new(4, 2);
+            string first = GeneratedImages.Save(image, folder, made, 42);
+            string second = GeneratedImages.Save(image, folder, made, 42);
+
+            Assert.Equal(Path.Combine(folder, "2026-11-26 184512 seed 42.png"), first);
+            Assert.Equal(Path.Combine(folder, "2026-11-26 184512 seed 42 (2).png"), second);
+            Assert.Equal((4, 2), Revelei.Imaging.ImageDecoder.Decode(first) is { } read ? (read.Width, read.Height) : default);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void SettingsRoundTripAndADamagedFileReadsAsTheDefaults()
     {
         string folder = Path.Combine(Path.GetTempPath(), "pb-settings-" + Guid.NewGuid().ToString("N"));
