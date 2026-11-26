@@ -307,3 +307,106 @@ load.
 `BuildGateTests` and `InstallerTests` check that the bundled engine DLL is present and
 its version matches the header the P/Invoke layer was written against, and the README
 gains the requirements and the license of each generation model and of the engine.
+
+### §PB94 Image, mask and reference inputs for generation
+
+`GenerationRequest` (src/Revelei.Generation/Generation.cs) carries a prompt, a size,
+steps, guidance and a seed, and nothing else reaches stable-diffusion.cpp. The engine
+itself takes far more: `SdImgGenParams` in src/Revelei.Generation.Host/Native.cs already
+lays out `InitImage`, `MaskImage`, `Strength` and `RefImages`, which are how sd.cpp does
+image-to-image, inpainting (an init image plus a mask, white where it may paint) and
+reference-image editing (FLUX Kontext, Qwen-Image-Edit). The host leaves them zeroed.
+
+What it takes:
+
+- The request grows optional inputs: an init image, a mask, a strength (0..1, how much of the
+  init image is redrawn) and up to a few reference images. Paths in the request, decoded by
+  the host with Revelei.Imaging, handed to sd.cpp as `SdImage` (RGB for images, one channel
+  for the mask), freed after the call.
+- The host message and `GenerationClient` carry them; the progress and cancel paths are
+  unchanged.
+- A request whose model cannot use an input says so before loading anything (a mask on a
+  model with no inpainting, a reference image on one with no edit conditioning), instead of
+  sd.cpp ignoring it or failing mid-run.
+- Tests: an init image at strength 0 comes back as itself (within the VAE round trip), a
+  mask that is all black leaves the init image untouched, on the fake engine and on a real
+  model when `.cache/models` has one.
+
+The first caller is Jogarei TV's YouTube thumbnails, which today pay Ideogram's reframe
+to widen a game's portrait key art to 16:9 (D:\Git\japode\jogarei,
+site/scripts/tv-thumbnail.mjs).
+
+### §PB95 FLUX models: two text encoders and shared files
+
+A generation model is a transformer, one text encoder and a VAE: `GenerationModel` in
+src/Revelei.Inference/GenerationModels.cs reads exactly the roles `transformer`,
+`text-encoder` and `vae` from an installed record, and the host fills only
+`DiffusionModelPath`, `LlmPath` and `VaePath`. That fits Z-Image and the Qwen family,
+whose encoder is one LLM. The FLUX.1 family takes two encoders, CLIP-L (`ClipLPath`) and
+T5-XXL (`T5xxlPath`), with the `ae` VAE, so none of it can be listed, downloaded or run:
+not FLUX.1 schnell or dev for text-to-image, not FLUX.1 Fill for inpainting and
+outpainting, not FLUX.1 Kontext for editing with a reference image.
+
+What it takes:
+
+- The catalog entry and the installed record name their encoders by role (`clip-l`,
+  `t5xxl`, `llm`), and the host maps each role to its sd.cpp path; an entry with roles this
+  build does not know is shown as needing a newer Revelei, not offered.
+- Shared files are downloaded once: FLUX models share CLIP-L, T5-XXL and `ae`.
+- The hardware fit (PB72) adds the encoders' weights: FLUX.1 Fill in GGUF Q4 with T5-XXL in
+  Q4/FP8 runs on an 8 GB card only with offload, and the verdict must say so rather than
+  promise a fit.
+- Licenses travel with the entry: FLUX.1 dev, Fill and Kontext are released under the
+  FLUX.1 [dev] Non-Commercial License, schnell under Apache-2.0. `non_commercial` is set
+  where it applies and the card says what that means for the outputs, as the README already
+  does for GFPGAN and RMBG-1.4.
+
+### §PB96 Extend: outpaint a picture to another aspect
+
+Widening a picture to another shape has no tool: a game's portrait key art (600x900)
+turned into a 16:9 thumbnail. Jogarei TV does it today through Ideogram's paid reframe;
+the same job runs locally as an outpaint with a fill model once PB94 (init image and
+mask) and PB95 (FLUX.1 Fill) exist.
+
+What the operation does:
+
+- Input: an image and a target size or aspect (16:9, 1:1, 9:16, or WIDTHxHEIGHT), an anchor
+  (centre, left, right, top, bottom: where the original sits in the new frame) and an
+  optional prompt for the new area (empty: the model continues what is there).
+- It scales the original to fit the new frame, pads the canvas, and builds the mask: white
+  over the new area, black over the original, with a band of some tens of pixels inside the
+  original's edge left paintable and feathered, so the seam is redrawn and not visible.
+- It runs the fill model at a size the model takes (multiples of 16, near one megapixel),
+  then pastes the original's pixels back over the black part of the mask at full
+  resolution, so the source art is never altered, only extended.
+- It reports where it ran and the seed, so a result can be made again.
+
+In the app it is an operation on an open image (Extend); from outside, the command-line
+client's `reframe`. A test holds the invariant: the original's pixels outside the band
+come back unchanged.
+
+### §PB97 A command-line client for generation
+
+Every way into generation goes through the window: `--open`, `--export` and `--engine`
+in docs/COMMAND-LINE.md exist so a UI case can reach a state, and they open the app. A
+script that wants an image back (Jogarei TV's thumbnails, run unattended by
+update-tv.cmd at the end of a production run) has nothing to call. VoiceStudio is the
+model this project should follow: its installer puts a `voicestudio.exe` CLI under
+resources\cli, which jogarei's site/scripts/tv-voice.mjs runs as `voicestudio speak ...
+--out file`, starting the app's backend itself when it is closed and returning when the
+file is written.
+
+What it takes:
+
+- A console executable beside Revelei.exe (`revelei-cli.exe`) driving `GenerationClient`
+  and the host directly, with no window.
+- Verbs: `generate` (prompt to image), `reframe` (PB96: image, target size or aspect,
+  anchor, optional prompt), `edit` (PB94: image, mask or reference images, prompt,
+  strength), and `models` (what is installed, with each one's hardware verdict). Each takes
+  `--model`, `--seed`, `--steps`, `--out`, and `--json` for a machine-readable answer: the
+  file written, the seed, the time, where it ran.
+- Progress on stderr, one line per step; the answer on stdout; exit codes that tell a
+  refused request (bad input, missing model, a model that cannot take this input) from a
+  failed run and from a cancelled one (Ctrl+C cancels the host cleanly).
+- A missing model is a refusal naming it and how to get it, never a silent download.
+- Documented in docs/COMMAND-LINE.md beside the app's flags.

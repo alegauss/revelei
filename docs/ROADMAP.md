@@ -35,6 +35,10 @@
 - 💭 **PB81** (deps: PB78 ✅) **A generation that runs out of video or system memory fails instead of retrying in a way that fits** — The photo operations already fall back to smaller tiles and then the CPU (PB21); generation needs the same, or an 8 GB card fails on the models it can run. → §PB81
 - 📋 **PB82** (deps: PB80 ✅) **A generated image cannot be upscaled, edited or exported, and its prompt and seed are lost once saved** — Revelei's own operations are what make a generated image usable (a 4x upscale, a removed background), and without the prompt and seed a good image cannot be reproduced. → §PB82
 - 💭 **PB83** (deps: PB73 ✅, PB78 ✅) **The installer carries no generation engine, so a fresh install could not generate even after a model is downloaded** — The goal is one download for everything: the native engine ships with Revelei, with its license, and the larger GPU-specific backend arrives like a model. → §PB83
+- 📋 **PB94** (deps: PB78 ✅) **Generation takes only a prompt: no image or mask reaches the engine, so a picture cannot be extended or edited** — stable-diffusion.cpp already does image-to-image, inpainting and reference editing, and the host leaves those inputs zeroed. → §PB94
+- 📋 **PB95** (deps: PB79 ✅) **A model has exactly one text encoder, so FLUX (CLIP-L plus T5-XXL), Fill and Kontext included, cannot be listed or run** — FLUX.1 Fill is the local model that extends a picture as well as a paid service, and FLUX runs on an 8 GB card with offload. → §PB95
+- 📋 **PB96** (deps: PB94, PB95) **No operation widens a picture to another shape, so a portrait key art cannot become a 16:9 thumbnail locally** — Jogarei TV pays Ideogram's reframe for every thumbnail, and an outpaint that keeps the original's pixels does the same job here. → §PB96
+- 📋 **PB97** (deps: PB78 ✅) **Generation is reachable only through the window: no CLI lets a script ask for an image and get the file back** — An unattended pipeline needs Revelei the way jogarei's TV uses VoiceStudio: a CLI that runs headless and returns the file. → §PB97
 
 ## Done when — PB76
 
