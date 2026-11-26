@@ -52,6 +52,28 @@ public sealed class MeasuredSpeedTests
         Assert.Matches(@"^Measured here: 1[.,]5 s per megapixel on DirectML, over 1 run\.$", MeasuredSpeed.Line(card.Measured!));
     }
 
+    [Fact]
+    public void AGenerationModelIsMeasuredPerImageAndAWithdrawnOneKeepsItsMeasure()
+    {
+        // 1024 x 1024 in 14 s: 14 s per image, however the per-megapixel median is kept.
+        OperationRecord generated = new(Start, "generate", "old-diffusion", "q4", "cuda", null, 1024, 1024, 0, 8, [], 14_000, "ok");
+        IReadOnlyList<Measured> measured = MeasuredSpeed.From([generated]);
+        string root = Path.Combine(Path.GetTempPath(), "pb-measured-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(root, "old-diffusion"));
+        new InstalledRecord("1", "q4", Start, new Dictionary<string, string> { ["transformer"] = "t" }).Write(Path.Combine(root, "old-diffusion"));
+        try
+        {
+            ModelCard withdrawn = Assert.Single(ModelCards.Build(ModelDownloads.Embedded, root, null, new MachineProfile(8L << 30, 64L << 30, 500L << 30), measured), c => c.Name == "old-diffusion");
+
+            Assert.Equal(UpdateState.Withdrawn, withdrawn.State);
+            Assert.Equal("Measured here: 14 s per 1024 × 1024 image on cuda, over 1 run.", MeasuredSpeed.ImageLine(withdrawn.Measured!));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private static OperationRecord Run(int minute, double milliseconds, string provider = "DirectML", string outcome = "ok") =>
         new(Start.AddMinutes(minute), "upscale x4", "realesrgan-x4plus", "fp16", provider, null, 1000, 1000, 512, 4, [], milliseconds, outcome);
 }

@@ -194,22 +194,6 @@ mirroring, this line is retired.
 
 ## Block I — Model manager: catalog, updates and hardware fit
 
-### §PB76 Measured speed replaces the estimate
-
-Every run already logs its duration (`OperationLog`). For the photo operations
-`MeasuredSpeed` reads it: the median of the last few runs per model, variant and
-provider, by megapixel. Generation needs its own measure (resolution and steps, peak
-memory), logged the same way once its engine reports them.
-
-The Models card then shows "Measured here: 14 s per 1024x1024 image" instead of the
-estimate, and the verdict is recomputed from it. A Test speed button runs the model once
-on a fixed input (the model's own test image, or a fixed prompt and seed for generation)
-so a person can measure before relying on it; the bench tool (`tools/Revelei.Bench`)
-uses the same code path.
-
-An idea for now: its shape depends on what the generation engine reports per step, which
-the engine spike in block J settles.
-
 ### §PB84 Publish the first signed catalog
 
 PB70 left the app able to read schema 2 and take a fetched catalog only when it is

@@ -58,6 +58,21 @@
     },
 
     {
+      // PB76: the operation log is the desk's own and other cases generate too, so the run count is not pinned.
+      "name": "Test speed measures a generation model and its card shows the time per image",
+      "catches": "a Test speed that does not generate, or a card that keeps the estimate after a model has run here",
+      "filed": "PB76",
+      "tags": ["create", "models"],
+      "fixture": "a window with a staged generation model and the fake engine",
+      "steps": [
+        { "locator": "Button#ModelsButton", "act": "invoke", "named": "the Models panel is opened" },
+        { "locator": "Button#TestSpeed-z-image-turbo", "act": "invoke", "named": "Test speed is pressed on the staged model" },
+        { "locator": "Text#ModelFit-z-image-turbo", "act": "read", "reads": "name", "matches": "^Measured here: \\d+ s per 1024 × 1024 image on the stand-in engine, over \\d+ runs?\\.$", "named": "the card shows the time per image it measured" },
+        { "locator": "Button#ModelsClose", "act": "invoke", "named": "the Models panel is closed" }
+      ]
+    },
+
+    {
       "name": "with no generation model Create sends to the Models panel",
       "catches": "a Create screen that offers Generate with nothing to generate with, or hides where to get a model",
       "filed": "PB80",

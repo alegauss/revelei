@@ -290,7 +290,6 @@ public partial class MainWindow
         Progress<RgbaImage> preview = new(frame => CreateImage.Source = Bitmap(frame));
         try
         {
-            generation ??= new GenerationClient(Path.Combine(AppContext.BaseDirectory, "Revelei.Generation.Host.exe"), Options.EngineArguments!);
             RgbaImage? image = null;
 
             // Each image takes the next seed, so every one of them can be made again from its own.
@@ -300,7 +299,7 @@ public partial class MainWindow
                 GenerationRequest request = new(
                     model.Transformer, model.TextEncoder, model.Vae, prompt, shape.Width, shape.Height, steps, guidance, seed + i, offload,
                     CreateNegativeRow.Visibility == Visibility.Visible && CreateNegative.Text.Trim() is { Length: > 0 } avoid ? avoid : null);
-                image = await generation.GenerateAsync(request, progress, generating.Token, preview).ConfigureAwait(true);
+                image = await GenerateLoggedAsync(model, request, progress, preview, generating.Token).ConfigureAwait(true);
                 BitmapSource shown = Bitmap(image);
                 CreateImage.Source = shown;
                 createResults.Add(new CreateResult(shown, Thumbnail(shown), prompt, model.Name, shape, steps, guidance, seed + i));
@@ -329,6 +328,27 @@ public partial class MainWindow
             StartCreateIdle();
         }
     }
+
+    /// <summary>
+    /// Generates one image and logs it in the operation log like any operation (PB76), so the
+    /// Models card shows how long this model takes here; Create and Test speed both come here.
+    /// </summary>
+    private async Task<RgbaImage> GenerateLoggedAsync(GenerationModel model, GenerationRequest request, IProgress<GenerationProgress> progress, IProgress<RgbaImage>? preview, CancellationToken cancellation)
+    {
+        generation ??= new GenerationClient(Path.Combine(AppContext.BaseDirectory, "Revelei.Generation.Host.exe"), Options.EngineArguments!);
+        Stopwatch clock = Stopwatch.StartNew();
+        RgbaImage image = await generation.GenerateAsync(request, progress, cancellation, preview).ConfigureAwait(true);
+        log.Append(new OperationRecord(
+            DateTimeOffset.Now, "generate", model.Name, model.Quantisation, EngineLabel, null,
+            request.Width, request.Height, 0, request.Steps, [], clock.Elapsed.TotalMilliseconds, "ok"));
+        StartCreateIdle();
+        return image;
+    }
+
+    // What ran it, as the Models card names it: the engine folder's own name (cuda, vulkan, engine).
+    private string EngineLabel => Options.Engine == "fake"
+        ? "the stand-in engine"
+        : Path.GetFileName(Path.TrimEndingDirectorySeparator(Options.EngineArguments![1]));
 
     // Ten minutes with nothing generated end the host, so a loaded 12 GB model does not stay in memory.
     private void StartCreateIdle()

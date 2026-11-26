@@ -50,6 +50,17 @@ public static class MeasuredSpeed
     public static Measured? For(IEnumerable<Measured> measured, string model, string? variant = null) =>
         measured.Where(m => m.Model == model && (variant is null || m.Variant == variant)).MaxBy(m => m.At);
 
+    /// <summary>A generation model's line (PB76), e.g. "Measured here: 14 s per 1024 × 1024 image on cuda, over 3 runs."</summary>
+    /// <param name="measured">The measurement.</param>
+    /// <returns>The line.</returns>
+    public static string ImageLine(Measured measured)
+    {
+        ArgumentNullException.ThrowIfNull(measured);
+        string runs = measured.Runs == 1 ? "1 run" : $"{measured.Runs} runs";
+        double perImage = measured.SecondsPerMegapixel * (1024 * 1024 / 1_000_000.0);
+        return string.Create(CultureInfo.CurrentCulture, $"Measured here: {perImage:0} s per 1024 × 1024 image on {measured.Provider}, over {runs}.");
+    }
+
     /// <summary>The line a card shows, e.g. "Measured here: 1.4 s per megapixel on DirectML, over 5 runs."</summary>
     /// <param name="measured">The measurement.</param>
     /// <returns>The line.</returns>

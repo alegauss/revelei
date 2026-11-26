@@ -85,7 +85,11 @@ public static class ModelCards
             .Where(s => s.State == UpdateState.Withdrawn)
             .Select(s => new ModelCard(s.Model, FirstUse.NameOf(s.Model), "Other", string.Empty, false, InstalledRecord.Read(Path.Combine(root, s.Model))?.Quantisation, null, 0, DiskBytes(Path.Combine(root, s.Model)), true, false, InstalledRecord.Read(Path.Combine(root, s.Model))?.Version, UpdateState.Withdrawn, null)));
 
-        return [.. cards.OrderBy(c => Array.IndexOf(GroupOrder, c.Group)).ThenBy(c => c.Title, StringComparer.CurrentCulture)];
+        // A withdrawn model that ran here keeps its measurement too.
+        return [.. cards
+            .Select(c => c.Measured is null && MeasuredSpeed.For(measured ?? [], c.Name) is { } ran ? c with { Measured = ran } : c)
+            .OrderBy(c => Array.IndexOf(GroupOrder, c.Group))
+            .ThenBy(c => c.Title, StringComparer.CurrentCulture)];
     }
 
     /// <summary>The cards a filter keeps.</summary>

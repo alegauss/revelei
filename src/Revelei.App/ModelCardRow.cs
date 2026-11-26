@@ -12,7 +12,8 @@ namespace Revelei.App;
 /// <param name="card">The card.</param>
 /// <param name="queued">Its place in the queue, or null when it is not queued.</param>
 /// <param name="running">Whether it is the one downloading now.</param>
-public sealed class ModelCardRow(ModelCard card, QueuedDownload? queued, bool running) : INotifyPropertyChanged
+/// <param name="generation">PB76: whether it is an installed generation model, which Test speed can measure.</param>
+public sealed class ModelCardRow(ModelCard card, QueuedDownload? queued, bool running, bool generation = false) : INotifyPropertyChanged
 {
     private string? progress;
 
@@ -41,7 +42,7 @@ public sealed class ModelCardRow(ModelCard card, QueuedDownload? queued, bool ru
     /// <summary>How it ran here (PB76), or failing that how it would (PB72), in words.</summary>
     public string Fit => Card switch
     {
-        { Measured: { } measured } => MeasuredSpeed.Line(measured),
+        { Measured: { } measured } => generation ? MeasuredSpeed.ImageLine(measured) : MeasuredSpeed.Line(measured),
         { Verdict: { } verdict } => $"{Words(verdict.Fit)}: {verdict.Reason}",
         _ => "Does not fit this PC.",
     };
@@ -76,6 +77,12 @@ public sealed class ModelCardRow(ModelCard card, QueuedDownload? queued, bool ru
 
     /// <summary>Pause and Cancel show while it is queued.</summary>
     public Visibility QueuedVisibility => queued is null ? Visibility.Collapsed : Visibility.Visible;
+
+    /// <summary>PB76: Test speed shows on an installed generation model that is not downloading.</summary>
+    public Visibility TestSpeedVisibility => generation && queued is null ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>The Test speed button's automation id.</summary>
+    public string TestSpeedId => $"TestSpeed-{Name}";
 
     /// <summary>Remove shows on a download, never on the installer's own models.</summary>
     public Visibility RemoveVisibility => queued is null && Card.Installed && !Card.Bundled ? Visibility.Visible : Visibility.Collapsed;

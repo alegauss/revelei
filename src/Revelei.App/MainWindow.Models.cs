@@ -63,11 +63,12 @@ public partial class MainWindow
             : ModelsFilterUpdates.IsChecked == true ? CardFilter.Updates
             : CardFilter.All;
 
+        HashSet<string> generating = [.. GenerationModels.Installed(Options.ModelsFolder, Manifest, machine).Select(m => m.Name)];
         shownCards.Clear();
         List<ModelCardRow> rows = [];
         foreach (ModelCard card in ModelCards.Filter(cards, filter))
         {
-            ModelCardRow row = new(card, waiting.FirstOrDefault(q => q.Model == card.Name), running == card.Name);
+            ModelCardRow row = new(card, waiting.FirstOrDefault(q => q.Model == card.Name), running == card.Name, generating.Contains(card.Name) && Options.EngineArguments is not null);
             shownCards[card.Name] = row;
             rows.Add(row);
         }
@@ -127,6 +128,41 @@ public partial class MainWindow
         }
 
         FillModels();
+    }
+
+    /// <summary>PB76: makes SpeedTest's image with the model, which logs it, and shows the measurement.</summary>
+    private async void OnCardTestSpeedClick(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).Tag is not string name
+            || GenerationModels.Installed(Options.ModelsFolder, Manifest, machine!).FirstOrDefault(m => m.Name == name) is not { } model
+            || generating is not null)
+        {
+            return;
+        }
+
+        ((FrameworkElement)sender).IsEnabled = false;
+        ModelCardRow? row = shownCards.GetValueOrDefault(name);
+        Progress<Revelei.Generation.GenerationProgress> progress = new(p => row?.ShowProgress($"Testing: {CreateText.Line(p, TimeSpan.Zero, null).Split(" · ")[0]}"));
+        generating = new CancellationTokenSource();
+        try
+        {
+            await GenerateLoggedAsync(
+                model,
+                Revelei.Generation.SpeedTest.Request(model.Transformer, model.TextEncoder, model.Vae, model.Defaults.Steps, model.Defaults.Guidance, model.Verdict?.Fit == Fit.RunsSlower),
+                progress,
+                null,
+                generating.Token).ConfigureAwait(true);
+        }
+        catch (Revelei.Generation.GenerationFailedException failure)
+        {
+            DownloadStatus.Text = $"The speed test of {model.Title} failed: {failure.Message}";
+        }
+        finally
+        {
+            generating.Dispose();
+            generating = null;
+            FillModels();
+        }
     }
 
     private void OnCardCancelClick(object sender, RoutedEventArgs e)

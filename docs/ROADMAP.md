@@ -27,7 +27,6 @@
 
 ## Block I — Model manager: catalog, updates and hardware fit
 
-- 🛠 **PB76** (deps: PB72 ✅, PB78 ✅, PB79 ✅, PB80 ✅) **The hardware verdict stays an estimate after a model has run here; this PC's own speed is never shown** — A Test speed button, and generation's own measure once its engine reports per step. → §PB76
 - 📋 **PB85** (deps: PB75 ✅) **A model card offers only the recommended quantisation; a larger or smaller one cannot be chosen** — Picking quality against speed and disk is the person's call, and the verdict per quantisation is already computed. → §PB85
 
 ## Block J — Generate an image from a prompt
@@ -39,13 +38,6 @@
 - 📋 **PB95** (deps: PB79 ✅) **A model has exactly one text encoder, so FLUX (CLIP-L plus T5-XXL), Fill and Kontext included, cannot be listed or run** — FLUX.1 Fill is the local model that extends a picture as well as a paid service, and FLUX runs on an 8 GB card with offload. → §PB95
 - 📋 **PB96** (deps: PB94, PB95) **No operation widens a picture to another shape, so a portrait key art cannot become a 16:9 thumbnail locally** — Jogarei TV pays Ideogram's reframe for every thumbnail, and an outpaint that keeps the original's pixels does the same job here. → §PB96
 - 📋 **PB97** (deps: PB78 ✅) **Generation is reachable only through the window: no CLI lets a script ask for an image and get the file back** — An unattended pipeline needs Revelei the way jogarei's TV uses VoiceStudio: a CLI that runs headless and returns the file. → §PB97
-
-## Done when — PB76
-
-- **Test speed measures a model, generation included, through the bench's code path** A
-  card's Test speed runs the model once on a fixed input (its test image, or a fixed
-  prompt and seed), logs it, and the card shows the measurement; the bench tool calls
-  the same code.
 
 ## Done when — PB90
 

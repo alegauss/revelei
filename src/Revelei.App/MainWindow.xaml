@@ -581,6 +581,8 @@
                                 AutomationProperties.AutomationId="{Binding PauseId}" Click="OnCardPauseClick" />
                         <Button Content="Cancel" Padding="10,2" Margin="6,0,0,0" Tag="{Binding Name}" Visibility="{Binding QueuedVisibility}"
                                 AutomationProperties.AutomationId="{Binding CancelId}" Click="OnCardCancelClick" />
+                        <Button Content="Test speed" Padding="10,2" Margin="6,0,0,0" Tag="{Binding Name}" Visibility="{Binding TestSpeedVisibility}"
+                                AutomationProperties.AutomationId="{Binding TestSpeedId}" ToolTip="Makes one 1024 × 1024 image to measure this model here" Click="OnCardTestSpeedClick" />
                         <Button Content="Remove" Padding="10,2" Margin="6,0,0,0" Tag="{Binding Name}" Visibility="{Binding RemoveVisibility}"
                                 AutomationProperties.AutomationId="{Binding RemoveId}" AutomationProperties.Name="{Binding RemoveName}" Click="OnRemoveModelClick" />
                       </StackPanel>
