@@ -50,8 +50,11 @@ public partial class MainWindow : Window
     /// <summary>The version shown now (PB28), which operations and export work on; null on the drop zone.</summary>
     public RgbaImage? Image { get; private set; }
 
-    /// <summary>The file it came from.</summary>
+    /// <summary>The file it came from, or null for an image Create made (PB82).</summary>
     public string? ImagePath { get; private set; }
+
+    /// <summary>The name the editor shows and Export offers: the file's, or a generated image's own (PB82).</summary>
+    public string? ImageName { get; private set; }
 
     /// <summary>
     /// Decodes a file off the UI thread and shows it, or says why not. Every way in arrives here:
@@ -89,6 +92,7 @@ public partial class MainWindow : Window
         }
 
         ImagePath = full;
+        ImageName = name;
 
         OpenError.Visibility = Visibility.Collapsed;
         DropZone.Visibility = Visibility.Collapsed;
@@ -104,7 +108,7 @@ public partial class MainWindow : Window
 
     private bool ConfirmDiscard(string next)
     {
-        string current = Path.GetFileName(ImagePath) ?? "This photo";
+        string current = ImageName ?? "This photo";
         return MessageBox.Show(
             this,
             $"{current} has versions that were not saved. Open {next} and discard them?",

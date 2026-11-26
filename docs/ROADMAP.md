@@ -31,7 +31,7 @@
 
 ## Block J — Generate an image from a prompt
 
-- 📋 **PB82** (deps: PB80 ✅) **A generated image cannot be upscaled, edited or exported, and its prompt and seed are lost once saved** — Revelei's own operations are what make a generated image usable (a 4x upscale, a removed background), and without the prompt and seed a good image cannot be reproduced. → §PB82
+- ⏳ **PB82** (deps: PB80 ✅) **A generated image cannot be upscaled, edited or exported, and its prompt and seed are lost once saved** — The prompt and seed in the exported PNG and JPEG, read back by Create, and an automatic Generated folder. → §PB82
 - 💭 **PB83** (deps: PB73 ✅, PB78 ✅) **The installer carries no generation engine, so a fresh install could not generate even after a model is downloaded** — The goal is one download for everything: the native engine ships with Revelei, with its license, and the larger GPU-specific backend arrives like a model. → §PB83
 - 📋 **PB94** (deps: PB78 ✅) **Generation takes only a prompt: no image or mask reaches the engine, so a picture cannot be extended or edited** — stable-diffusion.cpp already does image-to-image, inpainting and reference editing, and the host leaves those inputs zeroed. → §PB94
 - 📋 **PB95** (deps: PB79 ✅) **A model has exactly one text encoder, so FLUX (CLIP-L plus T5-XXL), Fill and Kontext included, cannot be listed or run** — FLUX.1 Fill is the local model that extends a picture as well as a paid service, and FLUX runs on an 8 GB card with offload. → §PB95
@@ -45,6 +45,15 @@
   the -Register package creates one image (Revelei.Generation.Host.exe starts from the
   package folder) and comes back up with package identity after the models folder is
   moved.
+
+## Done when — PB82
+
+- **An exported generated image carries its prompt, model and seed** A PNG exported from
+  an edited result holds them in a tEXt or iTXt chunk and a JPEG or WebP in XMP; opening
+  that file in Create fills the settings back.
+- **Every result is saved to a Generated folder without asking** After a generation, the
+  Generated folder (in Pictures by default, changeable) holds the image named by date
+  and seed, so closing the app loses nothing.
 
 ## Non-goals
 

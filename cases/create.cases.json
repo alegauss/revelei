@@ -73,6 +73,26 @@
     },
 
     {
+      "name": "Edit opens a generated image in the editor with its history starting from it",
+      "catches": "a generated image that cannot reach the editor's operations and export, or arrives without a name to save it under",
+      "filed": "PB82",
+      "tags": ["create"],
+      "fixture": "a window with a staged generation model and the fake engine",
+      "steps": [
+        { "locator": "Button#DropZoneCreate", "act": "invoke", "named": "Create one is pressed on the empty window" },
+        { "locator": "Edit#CreateSeed", "act": "set value", "with": "42", "reads": "value", "expect": "42", "named": "seed 42 is typed" },
+        { "locator": "Edit#CreatePrompt", "act": "set value", "with": "A red fox in the snow", "reads": "value", "expect": "A red fox in the snow", "named": "a prompt is written" },
+        { "locator": "Button#CreateGenerate", "act": "invoke", "named": "Generate is pressed" },
+        { "locator": "Text#CreateStatus", "act": "read", "reads": "name", "matches": "^Done in \\d+ s · 1024 × 1024 · seed 42\\.$", "named": "the image is made" },
+        { "locator": "Button#CreateEdit", "act": "read", "reads": "enabled", "expect": "not enabled", "named": "Edit waits for an image to be chosen" },
+        { "locator": "List#CreateResults > ListItem[order=left]", "act": "select", "reads": "selected", "expect": "selected", "named": "the image is chosen from the strip" },
+        { "locator": "Button#CreateEdit", "act": "invoke", "named": "Edit is pressed" },
+        { "locator": "Text#ImageInfo", "act": "read", "reads": "name", "expect": "z-image-turbo-seed-42.png — 1024 × 1024", "named": "the editor shows it under the model and seed" },
+        { "locator": "Button#CreateButton", "act": "read", "reads": "name", "expect": "Create", "named": "and Create is closed" }
+      ]
+    },
+
+    {
       // PB81: the fake engine's "oom-ram" runs out of RAM whatever is tried, and "oom-gpu" out of video memory until the model is in RAM.
       // The desk's generation-fits.json remembers an earlier run's offload, so the message may name the model in RAM too.
       "name": "a generation that runs out of memory retries to fit, and says which memory ran out when nothing does",

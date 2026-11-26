@@ -40,7 +40,7 @@ public partial class MainWindow
         {
             ModeSingle.IsChecked = true;
         }
-        string name = System.IO.Path.GetFileName(ImagePath) ?? string.Empty;
+        string name = ImageName ?? string.Empty;
         ImageInfo.Text = history.Position > 0
             ? $"{name} — {VersionLabel} — {image.Width} × {image.Height}"
             : $"{name} — {image.Width} × {image.Height}";

@@ -42,10 +42,14 @@ public sealed record CreateShape(string Label, int Width, int Height)
 /// <param name="Steps">Its steps.</param>
 /// <param name="Guidance">Its guidance.</param>
 /// <param name="Seed">Its seed, which with the rest makes it again.</param>
-public sealed record CreateResult(BitmapSource Image, BitmapSource Thumbnail, string Prompt, string Model, CreateShape Shape, int Steps, float Guidance, long Seed)
+/// <param name="Pixels">The image as the engine made it, which Edit opens in the editor (PB82).</param>
+public sealed record CreateResult(BitmapSource Image, BitmapSource Thumbnail, string Prompt, string Model, CreateShape Shape, int Steps, float Guidance, long Seed, RgbaImage Pixels)
 {
     /// <summary>What the strip says of it.</summary>
     public string Label => string.Create(CultureInfo.CurrentCulture, $"Seed {Seed} · {Shape.Width} × {Shape.Height}");
+
+    /// <summary>The name the editor shows and Export offers (PB82), e.g. z-image-turbo-seed-42.png.</summary>
+    public string FileName => string.Create(CultureInfo.InvariantCulture, $"{Model}-seed-{Seed}.png");
 
     /// <summary>The label, which is also its accessible name in the strip.</summary>
     /// <returns>The label.</returns>
@@ -178,9 +182,35 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// PB82: opens the chosen image in the editor as if it were a photo, its history starting from
+    /// the generated image, so Upscale, Restore faces, Remove background, the edits and Export all
+    /// apply. It is on no disk, so it counts as unsaved and opening another photo asks first.
+    /// </summary>
+    private void OnCreateEditClick(object sender, RoutedEventArgs e)
+    {
+        if (CreateResults.SelectedItem is not CreateResult result || generating is not null || Busy
+            || (Image is not null && unsaved && !ConfirmDiscard(result.FileName)))
+        {
+            return;
+        }
+
+        OnCreateClick(this, new RoutedEventArgs());
+        ImagePath = null;
+        ImageName = result.FileName;
+        OpenError.Visibility = Visibility.Collapsed;
+        DropZone.Visibility = Visibility.Collapsed;
+        Viewer.Visibility = Visibility.Visible;
+        history.Reset(result.Pixels, $"Generated {result.FileName}");
+        unsaved = true;
+        ClearRunStatus();
+        ShowVersion(result.Pixels);
+    }
+
     private void OnCreateResultChanged(object sender, SelectionChangedEventArgs e)
     {
         CreateUseSettings.IsEnabled = CreateResults.SelectedItem is CreateResult;
+        CreateEdit.IsEnabled = CreateResults.SelectedItem is CreateResult;
         if (CreateResults.SelectedItem is CreateResult result && generating is null)
         {
             CreateImage.Source = result.Image;
@@ -304,7 +334,7 @@ public partial class MainWindow
                 image = await GenerateLoggedAsync(model, request, progress, preview, notices, generating.Token).ConfigureAwait(true);
                 BitmapSource shown = Bitmap(image);
                 CreateImage.Source = shown;
-                createResults.Add(new CreateResult(shown, Thumbnail(shown), prompt, model.Name, shape, steps, guidance, seed + i));
+                createResults.Add(new CreateResult(shown, Thumbnail(shown), prompt, model.Name, shape, steps, guidance, seed + i, image));
             }
 
             string seeds = count == 1 ? $"seed {seed}" : $"seeds {seed} to {seed + count - 1}";

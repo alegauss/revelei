@@ -527,6 +527,9 @@
           <!-- PB80: this session's results; choosing one shows it with its settings, which Use
                these settings copies back. -->
           <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <Button x:Name="CreateEdit" AutomationProperties.AutomationId="CreateEdit" DockPanel.Dock="Right" Margin="6,0,0,0"
+                    Content="Edit" Padding="10,2" VerticalAlignment="Center" IsEnabled="False" Click="OnCreateEditClick"
+                    ToolTip="Opens this image in the editor to upscale, retouch or export it" />
             <Button x:Name="CreateUseSettings" AutomationProperties.AutomationId="CreateUseSettings" DockPanel.Dock="Right"
                     Content="Use these settings" Padding="10,2" VerticalAlignment="Center" IsEnabled="False" Click="OnCreateUseSettingsClick" />
             <ListBox x:Name="CreateResults" AutomationProperties.AutomationId="CreateResults" AutomationProperties.Name="This session's images"

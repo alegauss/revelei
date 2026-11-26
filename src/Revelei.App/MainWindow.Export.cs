@@ -75,7 +75,7 @@ public partial class MainWindow
             Title = "Export",
             Filter = $"{format} image|*{extension}",
             DefaultExt = extension,
-            FileName = Path.GetFileNameWithoutExtension(ImagePath) + (Result is null ? string.Empty : "-revelei") + extension,
+            FileName = Path.GetFileNameWithoutExtension(ImageName) + (Result is null ? string.Empty : "-revelei") + extension,
         };
         if (dialog.ShowDialog(this) == true)
         {
