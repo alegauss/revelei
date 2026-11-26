@@ -120,9 +120,12 @@ build\build-installer.cmd
 ```
 
 It publishes Release (win-x64, self-contained), collects the packages' licenses, copies the
-bundled models from `.cache\models` (upscaling, denoising and the face detector) and compiles the
-installer with Inno Setup 6. A missing
-model stops the build. `build\update-release.cmd <version>` sets the version, runs the tests and
+bundled models from `.cache\models` (upscaling, denoising and the face detector), adds the
+generation engine and compiles the installer with Inno Setup 6. A missing
+model stops the build. The engine is stable-diffusion.cpp's Windows Vulkan build (82 MB), which
+runs on any GPU. It is pinned to release `master-1024-77b72a2`, the one the app's calls into it
+were written for, downloaded once into `.cache\engine` and checked against the SHA-256 the release
+published. `build\update-release.cmd <version>` sets the version, runs the tests and
 calls `build-installer.cmd`.
 
 ## Tests
@@ -215,6 +218,12 @@ What the table shows:
 | RMBG-1.4 | BRIA's license, **non-commercial use**; commercial use needs a license from BRIA |
 | ViTMatte small | Apache-2.0 (code MIT) |
 | SCUNet | Apache-2.0 |
+| Z-Image Turbo, FLUX.2 klein 4B, Qwen-Image (Create's models, downloaded) | Apache-2.0 |
+| stable-diffusion.cpp and ggml (the generation engine, installed) | MIT |
+
+The Create models need about 2 GB of video memory more than their file, plus the text encoder
+and VAE in RAM; the Models panel says before downloading whether a model runs well, slower or not
+at all on this PC.
 
 GFPGAN v1.4 and RMBG-1.4 may only be used non-commercially, so check each license before using a
 result commercially. The app's About panel lists each installed model with the license from its

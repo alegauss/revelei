@@ -9,6 +9,8 @@ rem    breaks, and the PB5 spike ran DirectML both ways.
 rem 2. The packages' own license and notice files into artifacts\publish\licenses.
 rem 3. PB51: the FP16 model set from .cache\models into artifacts\publish\models (stage-models.ps1),
 rem    which the app reads before %LOCALAPPDATA%\Revelei\models. A missing model fails the build.
+rem 4. PB83: stable-diffusion.cpp's Vulkan build into artifacts\publish\engine (stage-engine.ps1),
+rem    pinned to the release the host's P/Invoke structs match, checked against its SHA-256.
 setlocal
 
 cd /d "%~dp0.."
@@ -36,6 +38,14 @@ echo === Collecting third-party notices ===
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0collect-notices.ps1" -Out "%PUBLISH%\licenses"
 if errorlevel 1 (
     echo *** Collecting the notices failed. ***
+    exit /b 1
+)
+
+echo.
+echo === Staging the generation engine ===
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0stage-engine.ps1" -Out "%PUBLISH%\engine" -Licenses "%PUBLISH%\licenses"
+if errorlevel 1 (
+    echo *** Staging the engine failed. ***
     exit /b 1
 )
 

@@ -46,6 +46,35 @@ public sealed partial class InstallerTests
         Assert.Equal(["realesrgan-x4plus", "realesrgan-x2plus", "yunet-2023mar", "scunet-color-real-psnr"], staged);
     }
 
+    [Fact]
+    public void TheBundledEngineIsTheReleaseTheHostsStructsWereLaidOutFor()
+    {
+        // PB83: another release loads and then misreads every struct, so the two pins move together.
+        string staged = File.ReadAllText(Path.Combine(Repository.Root, "build", "stage-engine.ps1"));
+        string native = File.ReadAllText(Path.Combine(Repository.Root, "src", "Revelei.Generation.Host", "Native.cs"));
+
+        string release = StagedRelease().Match(staged).Groups[1].Value;
+        Assert.NotEmpty(release);
+        Assert.Equal(EngineRelease().Match(native).Groups[1].Value, release);
+        Assert.Matches(@"\$asset = 'sd-.+-bin-win-vulkan-x64\.zip'", staged);
+        Assert.Matches(@"\$sha256 = '[0-9a-f]{64}'", staged);
+    }
+
+    [Fact]
+    public void ThePublishStagesTheEngineThatBothPackagesCarry()
+    {
+        // PB83: the installer and the MSIX are both made from artifacts\publish, so staging there is enough.
+        string publish = File.ReadAllText(Path.Combine(Repository.Root, "build", "publish.cmd"));
+
+        Assert.Contains(@"stage-engine.ps1"" -Out ""%PUBLISH%\engine""", publish, StringComparison.Ordinal);
+    }
+
+    [GeneratedRegex(@"^\$release = '([^']+)'", RegexOptions.Multiline)]
+    private static partial Regex StagedRelease();
+
+    [GeneratedRegex(@"EngineRelease = ""([^""]+)""")]
+    private static partial Regex EngineRelease();
+
     [GeneratedRegex(@"^MinVersion=([0-9.]+)\s*$", RegexOptions.Multiline)]
     private static partial Regex MinVersion();
 
