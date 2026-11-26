@@ -238,25 +238,6 @@ two quantisations, served by the existing fixture server.
 
 ## Block J — Generate an image from a prompt
 
-### §PB83 Shipping the engine
-
-The installer (`build/installer.iss`, `build-installer.cmd`) carries the engine build
-that runs everywhere, the Vulkan one, 85 MB unpacked (spike/diffusion/README.md); CUDA,
-914 MB zipped and 12 times faster at 1024 px on NVIDIA, is the download below, with its
-MIT license collected by `collect-notices.ps1` into the licenses folder and the About
-notices.
-
-A faster backend tied to one vendor, such as CUDA for NVIDIA, is too large to put in
-every installer. It becomes a catalog entry of kind `engine` (PB70), downloaded through
-the same queue (PB73), verified by SHA-256, and offered by the Models panel only when
-the detected GPU can use it, with the measured gain from the spike. The generation layer
-picks the best installed backend and falls back to the bundled one if the other fails to
-load.
-
-`BuildGateTests` and `InstallerTests` check that the bundled engine DLL is present and
-its version matches the header the P/Invoke layer was written against, and the README
-gains the requirements and the license of each generation model and of the engine.
-
 ### §PB94 Image, mask and reference inputs for generation
 
 `GenerationRequest` (src/Revelei.Generation/Generation.cs) carries a prompt, a size,
@@ -378,3 +359,27 @@ same packet the JPEG carries, padded to an even length); and rewrite the RIFF si
 
 Done when a WebP exported from an edited result reads back in Create, and still decodes
 in WIC and SkiaSharp.
+
+### §PB99 The CUDA engine as a download
+
+PB83 ships the Vulkan build of stable-diffusion.cpp in the installer
+(`build/stage-engine.ps1`, pinned to `master-1024-77b72a2`). On NVIDIA the PB77 spike
+measured CUDA 12 times faster at 1024 px (spike/diffusion/README.md), but the CUDA build
+plus its runtime is 914 MB zipped, too large for every installer.
+
+So CUDA arrives like a model. The catalog (PB70, `scripts/build-manifest.py`) gains a
+kind `engine` whose one quantisation lists two archive files from the same pinned
+release, `sd-master-77b72a2-bin-win-cuda12-x64.zip` and
+`cudart-sd-bin-win-cu12-x64.zip`, each with the size and SHA-256 GitHub publishes. The
+download queue (PB73) fetches and verifies them as it does weights, then unpacks the
+DLLs into `<models>\engine-cuda12`; nothing is unpacked from an archive that failed its
+check.
+
+The Models panel shows the engine card only when `GpuAdapters` finds an adapter with PCI
+vendor 0x10DE, with the spike's gain in its text. `AppOptions.EngineArguments` then
+prefers an installed `engine-cuda12` over the bundled Vulkan folder; when the host exits
+while loading it (a driver too old for CUDA 12, say), `GenerationClient`'s caller starts
+again on the bundled one and says so once in Create's status.
+
+The fetched catalog must be signed with the owner's key (`scripts/sign-catalog.py`) to
+reach installs already out; the embedded one (`models-manifest.json`) covers new ones.

@@ -13,12 +13,12 @@
 ## Block F — Delivery: README, benchmarks and installers
 
 - 📋 **PB86** (deps: —) **Every published release is still PhotoBoost, and the README sends people to a Revelei installer that does not exist** — The next release ships under the new name, so the page, the release and the README finally say the same thing. → §PB86
-- 📋 **PB87** (deps: PB83 ⏳) **The README and the site describe four photo operations and never say Revelei can create an image from a prompt** — Generation changes what the product is and who it reaches, and the author decided it is part of what Revelei is announced as. → §PB87
+- 📋 **PB87** (deps: PB83 ✅) **The README and the site describe four photo operations and never say Revelei can create an image from a prompt** — Generation changes what the product is and who it reaches, and the author decided it is part of what Revelei is announced as. → §PB87
 - 📋 **PB88** (deps: —) **A visitor who likes Revelei never learns that Modelado turns a photo into a 3D model the same offline way** — The two apps are one line, AI on your PC with nothing leaving it, and each page should lead to the other. → §PB88
 - 📋 **PB89** (deps: PB90 ⏳, PB91, PB92, PB93) **Every first download meets a SmartScreen warning, and the Store, where photo apps are looked for, has no Revelei** — claude-tray is already in the Store through the same account, so what is left is the package, the listing and the two policy gaps. → §PB89
 - ⏳ **PB90** (deps: —) **No MSIX package exists, so there is nothing to upload to the Store and nothing to install locally to test that path** — The VM gate, then Create's host process and the restart after moving models, seen in the registered package. → §PB90
 - 📋 **PB91** (deps: PB90 ⏳) **A Store release means typing the listing, uploading screenshots and the package by hand in Partner Center** — claude-tray drives the same account through the submission API, so one script can send each release. → §PB91
-- 📋 **PB92** (deps: PB83 ⏳) **A Store install would download the CUDA engine's native DLLs after certification, code the Store bars apps from fetching** — PB83 plans the vendor backend as a catalog download, which suits the installer and breaks Store policy on dynamic code. → §PB92
+- 📋 **PB92** (deps: PB83 ✅) **A Store install would download the CUDA engine's native DLLs after certification, code the Store bars apps from fetching** — PB83 plans the vendor backend as a catalog download, which suits the installer and breaks Store policy on dynamic code. → §PB92
 - 📋 **PB93** (deps: —) **Create makes whatever image a prompt asks for, with no filter and no way to report a result, which Store review checks** — Store certification asks apps that generate content with AI for safeguards and a report path, and the age rating depends on them. → §PB93
 
 ## Block G — Phase 2: denoising
@@ -31,12 +31,12 @@
 
 ## Block J — Generate an image from a prompt
 
-- ⏳ **PB83** (deps: PB73 ✅, PB78 ✅) **The installer carries no generation engine, so a fresh install could not generate even after a model is downloaded** — The CUDA backend as a catalog download offered on NVIDIA, picked over the bundled one and falling back to it. → §PB83
 - 📋 **PB94** (deps: PB78 ✅) **Generation takes only a prompt: no image or mask reaches the engine, so a picture cannot be extended or edited** — stable-diffusion.cpp already does image-to-image, inpainting and reference editing, and the host leaves those inputs zeroed. → §PB94
 - 📋 **PB95** (deps: PB79 ✅) **A model has exactly one text encoder, so FLUX (CLIP-L plus T5-XXL), Fill and Kontext included, cannot be listed or run** — FLUX.1 Fill is the local model that extends a picture as well as a paid service, and FLUX runs on an 8 GB card with offload. → §PB95
 - 📋 **PB96** (deps: PB94, PB95) **No operation widens a picture to another shape, so a portrait key art cannot become a 16:9 thumbnail locally** — Jogarei TV pays Ideogram's reframe for every thumbnail, and an outpaint that keeps the original's pixels does the same job here. → §PB96
 - 📋 **PB97** (deps: PB78 ✅) **Generation is reachable only through the window: no CLI lets a script ask for an image and get the file back** — An unattended pipeline needs Revelei the way jogarei's TV uses VoiceStudio: a CLI that runs headless and returns the file. → §PB97
 - 📋 **PB98** (deps: PB82 ✅) **A WebP exported from a generated image loses its prompt and seed, which PNG and JPEG keep** — SkiaSharp writes WebP without metadata, so a person exporting WebP cannot make the image again or send its settings back to Create. → §PB98
+- 📋 **PB99** (deps: PB83 ✅) **On an NVIDIA card generation runs on the bundled Vulkan engine, 12 times slower at 1024 px than CUDA** — The CUDA build is 914 MB, too large for every installer, so it has to arrive as a download offered only where an NVIDIA GPU can use it. → §PB99
 
 ## Done when — PB90
 
@@ -45,13 +45,6 @@
   the -Register package creates one image (Revelei.Generation.Host.exe starts from the
   package folder) and comes back up with package identity after the models folder is
   moved.
-
-## Done when — PB83
-
-- **An NVIDIA PC is offered the CUDA engine and generates with it** The Models panel
-  offers the CUDA backend only when the detected GPU is NVIDIA; once downloaded and
-  SHA-256 checked, Create runs on it, and a CUDA that fails to load falls back to the
-  bundled Vulkan build.
 
 ## Non-goals
 
