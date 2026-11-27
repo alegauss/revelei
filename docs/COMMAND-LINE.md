@@ -39,7 +39,8 @@ revelei-cli generate --prompt <text> --out <file.png> [--model <name>] [--seed <
 revelei-cli edit --image <file> --prompt <text> --out <file.png> [--mask <file>] [--reference <file>]...
                  [--strength <0..1>] [and generate's options]
 revelei-cli reframe --image <file> --aspect <W>:<H> --out <file.png> [--anchor centre|left|right|top|bottom]
-                    [--prompt <text>] [and generate's options]
+                    [--prompt <text>] [--no-caption] [--seam-band <0.01..0.5>] [--seam-init mirror|noise|clamp]
+                    [--seam-match on|off] [--seam-blend membrane|feather] [and generate's options]
 revelei-cli models [--available] [--models <folder>] [--manifest <file>] [--json]
 revelei-cli models download <name> [--quantisation <q>] [--models <folder>] [--manifest <file>] [--json]
 revelei-cli models token [--clear]
@@ -57,6 +58,16 @@ invents a scene around the image, such as a street of parked cars around a paint
 `reframe` without `--prompt` is refused on one: describe the image in `--prompt` (its style,
 palette, setting and what lies at each edge being extended), or pass `--no-caption` to reframe
 without a description anyway.
+
+Four options shape the seam where the original meets the new margins; the defaults hide it best,
+and the others are there to compare. `--seam-band` is how much of the original's edge the model may
+redraw, as a share of its shorter side (0.12 by default). `--seam-init` is what the new area starts
+from: `mirror`, a blurred reflection of the picture (the default), `noise` around its border's
+colour, or `clamp`, its edge pixels repeated, which leaves streaks. `--seam-match on` (the default)
+matches the margins' colour and contrast to the original's edge. `--seam-blend membrane` (the
+default) carries any difference in tone at the seam out into the margins and fades it there;
+`feather` only cross-fades the band. Outside the band, every pixel of the original comes back
+unchanged whatever these say.
 
 `generate` writes the image to `--out` (PNG, JPG or WebP by extension, with the prompt and seed in
 a PNG or JPEG) and prints its path, or with `--json` a line such as

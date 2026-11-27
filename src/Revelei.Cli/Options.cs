@@ -9,7 +9,11 @@ internal sealed record Options
     [
         "--prompt", "--out", "--model", "--seed", "--steps", "--guidance", "--size", "--negative", "--models", "--engine",
         "--image", "--mask", "--reference", "--strength", "--aspect", "--anchor", "--quantisation", "--manifest",
+        "--seam-band", "--seam-init", "--seam-match", "--seam-blend",
     ];
+
+    /// <summary>PB108: reframe: how the seam is made, each choice comparable by the reframe benchmark.</summary>
+    public Revelei.Generation.ReframeOptions Seam { get; private init; } = Revelei.Generation.ReframeOptions.Default;
 
     /// <summary>PB105: models download: which quantisation, or null for the one this PC runs best.</summary>
     public string? Quantisation { get; private init; }
@@ -150,6 +154,18 @@ internal sealed record Options
                 "--models" => read with { ModelsFolder = value },
                 "--engine" => read with { Engine = value },
                 "--quantisation" => read with { Quantisation = value },
+                "--seam-band" => double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double band) && band is >= 0.01 and <= 0.5
+                    ? read with { Seam = read.Seam with { Band = band } } : null,
+                "--seam-init" => Enum.TryParse(value, ignoreCase: true, out Revelei.Generation.ReframeInit init) && Enum.IsDefined(init)
+                    ? read with { Seam = read.Seam with { Init = init } } : null,
+                "--seam-match" => value switch
+                {
+                    "on" => read with { Seam = read.Seam with { MatchColour = true } },
+                    "off" => read with { Seam = read.Seam with { MatchColour = false } },
+                    _ => null,
+                },
+                "--seam-blend" => Enum.TryParse(value, ignoreCase: true, out Revelei.Generation.ReframeBlend blend) && Enum.IsDefined(blend)
+                    ? read with { Seam = read.Seam with { Blend = blend } } : null,
                 "--manifest" => File.Exists(value) ? read with { Manifest = value } : null,
                 "--seed" => long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long seed) ? read with { Seed = seed } : null,
                 "--steps" => int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int steps) && steps is >= 1 and <= 200 ? read with { Steps = steps } : null,

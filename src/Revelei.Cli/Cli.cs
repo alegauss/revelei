@@ -37,7 +37,8 @@ internal static class Cli
           revelei-cli edit --image <file> --prompt <text> --out <file.png> [--mask <file>] [--reference <file>]...
                            [--strength <0..1>] [and generate's options]
           revelei-cli reframe --image <file> --aspect <W>:<H> --out <file.png> [--anchor centre|left|right|top|bottom]
-                              [--prompt <text>] [--no-caption] [and generate's options]
+                              [--prompt <text>] [--no-caption] [--seam-band <0.01..0.5>] [--seam-init mirror|noise|clamp]
+                              [--seam-match on|off] [--seam-blend membrane|feather] [and generate's options]
           revelei-cli models [--available] [--models <folder>] [--manifest <file>] [--json]
           revelei-cli models download <name> [--quantisation <q>] [--models <folder>] [--manifest <file>] [--json]
           revelei-cli models token [--clear]      (reads a Hugging Face read token from stdin)
@@ -390,7 +391,7 @@ internal static class Cli
         try
         {
             (RgbaImage image, GenerationRequest used) = verb == "reframe"
-                ? (await Reframe.ExtendAsync(client, request, original!, Reframe.Plan(original!.Width, original.Height, options.Aspect!.Value.Width, options.Aspect.Value.Height, options.Anchor), cancellation).ConfigureAwait(false), request)
+                ? (await Reframe.ExtendAsync(client, request, original!, Reframe.Plan(original!.Width, original.Height, options.Aspect!.Value.Width, options.Aspect.Value.Height, options.Anchor, options.Seam), cancellation).ConfigureAwait(false), request)
                 : await FittingGeneration.GenerateAsync(client, request, new GenerationFits(GenerationFits.DefaultPath), notices, progress, cancellation).ConfigureAwait(false);
             string file = Path.GetFullPath(options.Out!);
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);

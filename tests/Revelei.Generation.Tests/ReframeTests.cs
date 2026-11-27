@@ -34,11 +34,93 @@ public sealed class ReframeTests
         Assert.Equal(0, mask.Row(mask.Height / 2)[(mask.Width / 2) * 4]);
     }
 
+    public static TheoryData<string> Seams => ["default", "original", "noise"];
+
+    private static ReframeOptions Named(string name) => name switch
+    {
+        "original" => ReframeOptions.Original,
+        "noise" => ReframeOptions.Default with { Init = ReframeInit.Noise },
+        _ => ReframeOptions.Default,
+    };
+
     [Fact]
-    public async Task TheOriginalsPixelsOutsideTheSeamComeBackUnchanged()
+    public void TheBandIsTwelvePercentOfTheShorterSideUnlessAskedOtherwise()
+    {
+        // PB108: 4% (24 px on a 600 px capsule) was too narrow to redraw a transition.
+        Assert.Equal(72, Reframe.Plan(600, 900, 16, 9).Band);
+        Assert.Equal(24, Reframe.Plan(600, 900, 16, 9, options: ReframeOptions.Original).Band);
+    }
+
+    [Fact]
+    public void TheMirrorInitGivesTheModelNoStreaksToFollow()
+    {
+        // PB108: an edge column of alternating rows, clamped outward, paints stripes across the new area.
+        RgbaImage original = new(64, 96);
+        for (int y = 0; y < original.Height; y++)
+        {
+            Span<ushort> row = original.Row(y);
+            for (int x = 0; x < original.Width; x++)
+            {
+                ushort v = y % 2 == 0 ? RgbaImage.Max : (ushort)0;
+                (row[x * 4], row[(x * 4) + 1], row[(x * 4) + 2], row[(x * 4) + 3]) = (v, v, v, RgbaImage.Max);
+            }
+        }
+
+        double clamped = RowToRow(Reframe.Init(original, Reframe.Plan(64, 96, 16, 9, options: ReframeOptions.Original)));
+        double mirrored = RowToRow(Reframe.Init(original, Reframe.Plan(64, 96, 16, 9)));
+
+        Assert.True(mirrored < clamped / 4, $"mirror {mirrored:0} against clamp {clamped:0}");
+
+        // The mean step between neighbouring rows in the leftmost tenth, all of it new area.
+        static double RowToRow(RgbaImage init)
+        {
+            double sum = 0;
+            int count = 0;
+            for (int y = 0; y + 1 < init.Height; y++)
+            {
+                for (int x = 0; x < init.Width / 10; x++)
+                {
+                    sum += Math.Abs(init.Row(y)[x * 4] - init.Row(y + 1)[x * 4]);
+                    count++;
+                }
+            }
+
+            return sum / count;
+        }
+    }
+
+    [Fact]
+    public void TheMembraneCarriesTheOriginalsToneIntoTheMarginWhereTheFeatherStopsAtTheBand()
+    {
+        // PB108: the model painted the margins darker than the art; the feather only cross-fades the
+        // band, so the margin beside it keeps the model's tone, while the membrane carries the
+        // difference out into the new area and fades it there.
+        RgbaImage original = Solid(96, 144, 40_000);
+        ReframeOptions membrane = ReframeOptions.Default with { MatchColour = false };
+
+        ReframePlan plan = Reframe.Plan(96, 144, 16, 9, options: membrane);
+        (int featherNear, _) = Margin(plan with { Options = membrane with { Blend = ReframeBlend.Feather } });
+        (int joinedNear, int joinedFar) = Margin(plan);
+
+        Assert.True(featherNear > 15_000, $"feather beside the original {featherNear}");
+        Assert.True(joinedNear < 2_000, $"membrane beside the original {joinedNear}"); // nine tenths of the 20 000 gap closed
+        Assert.True(joinedFar > joinedNear, "and the correction fades away from the seam");
+
+        // How far the margin's tone is from the art's, beside the original and at the frame's edge.
+        (int Near, int Far) Margin(ReframePlan with)
+        {
+            RgbaImage widened = Reframe.Compose(original, Solid(with.ModelWidth, with.ModelHeight, 20_000), with);
+            Span<ushort> row = widened.Row(with.Original.Y + (with.Original.Height / 2));
+            return (Math.Abs(40_000 - row[(with.Original.X - 1) * 4]), Math.Abs(40_000 - row[0]));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Seams))]
+    public async Task TheOriginalsPixelsOutsideTheSeamComeBackUnchanged(string seam)
     {
         RgbaImage original = Pattern(96, 144);
-        ReframePlan plan = Reframe.Plan(original.Width, original.Height, 16, 9);
+        ReframePlan plan = Reframe.Plan(original.Width, original.Height, 16, 9, options: Named(seam));
         await using GenerationClient client = new(Host, ["--fake"]);
 
         RgbaImage widened = await Reframe.ExtendAsync(client, new GenerationRequest("d.gguf", "te.gguf", "vae.safetensors", "extend", Steps: 2, Seed: 3), original, plan, TestContext.Current.CancellationToken);
@@ -51,6 +133,18 @@ public sealed class ReframeTests
                 Assert.Equal(original.Row(y).Slice(x * 4, 4).ToArray(), widened.Row(y + plan.Original.Y).Slice((x + plan.Original.X) * 4, 4).ToArray());
             }
         }
+    }
+
+    private static RgbaImage Solid(int width, int height, ushort value)
+    {
+        RgbaImage image = new(width, height);
+        Span<ushort> samples = image.Samples;
+        for (int i = 0; i < samples.Length; i += 4)
+        {
+            (samples[i], samples[i + 1], samples[i + 2], samples[i + 3]) = (value, value, value, RgbaImage.Max);
+        }
+
+        return image;
     }
 
     private static RgbaImage Pattern(int width, int height)

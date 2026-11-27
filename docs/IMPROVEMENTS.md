@@ -310,30 +310,6 @@ What it takes:
 With the hand-written prompt the same two reframes kept the style; the seam is the next
 task's.
 
-### §PB108 Reframe seam: band, init and blend
-
-With a hand-written prompt, both of Jogarei's reframes on 2026-11-27 kept the art's
-style in the new margins but showed a straight vertical seam on each side of the
-original. Three choices in `src/Revelei.Generation/Reframe.cs` feed it:
-
-- `Plan` sets the repaintable band to 4% of the original's shorter side, about 24 px on a
-  600 px capsule, too narrow to redraw a transition between two different scenes.
-- `Init` fills the new area by clamping to the nearest edge pixel, which paints horizontal
-  streaks the model then follows, and which made Super Mombo's sides almost mirror images.
-- `Compose` blends the original back with the same narrow feather, so any difference in
-  tone or sharpness across the band stays as a line.
-
-What to try, each behind an option so the reframe benchmark that closes this block can
-compare them:
-
-- A wider band, 10 to 15% of the shorter side, with a smooth falloff instead of a linear one.
-- An init made from a heavily blurred mirror of the edge, or from noise tinted by the edge's
-  mean colour, instead of streaks.
-- Colour and contrast matching of the new area to the band before compositing.
-- A gradient-domain (Poisson) blend across the seam in `Compose`.
-
-The invariant stays: outside the band, the original's pixels come back unchanged.
-
 ### §PB109 Reframe harmonisation pass
 
 Reframe makes one pass: outpaint the margins, then paste the original back. The margins
