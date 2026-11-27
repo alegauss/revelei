@@ -73,6 +73,44 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
+    public async Task EditStartsFromTheImageAtItsOwnSize()
+    {
+        string image = Solid("start.png", 96, 64);
+        string file = Path.Combine(root, "edited.png");
+
+        (int code, _, _) = await Run("edit", "--image", image, "--prompt", "a fox", "--strength", "0", "--out", file, "--models", Models, "--engine", "fake", "--steps", "2");
+
+        Assert.Equal(0, code);
+        RgbaImage edited = ImageDecoder.Decode(file);
+        Assert.Equal((96, 64), (edited.Width, edited.Height));
+        Assert.Equal(RgbaImage.From8(200), edited.Row(10)[40]);
+    }
+
+    [Fact]
+    public async Task AReferenceImageOnAModelThatTakesNoneIsRefusedBeforeAnythingRuns()
+    {
+        string image = Solid("start.png", 64, 64);
+
+        (int code, _, string stderr) = await Run("edit", "--image", image, "--reference", image, "--prompt", "a fox", "--out", Path.Combine(root, "x.png"), "--models", Models, "--engine", "fake");
+
+        Assert.Equal(2, code);
+        Assert.Contains("cannot take reference images", stderr, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ReframeWidensAPortraitTo16By9()
+    {
+        string image = Solid("portrait.png", 64, 96);
+        string file = Path.Combine(root, "wide.png");
+
+        (int code, string stdout, _) = await Run("reframe", "--image", image, "--aspect", "16:9", "--out", file, "--models", Models, "--engine", "fake", "--steps", "2", "--json");
+
+        Assert.Equal(0, code);
+        using JsonDocument answer = JsonDocument.Parse(stdout);
+        Assert.Equal((171, 96), (answer.RootElement.GetProperty("width").GetInt32(), answer.RootElement.GetProperty("height").GetInt32()));
+    }
+
+    [Fact]
     public async Task ModelsListsWhatIsInstalled()
     {
         (int code, string stdout, _) = await Run("models", "--models", Models, "--json");
@@ -80,6 +118,20 @@ public sealed class CliTests : IDisposable
         Assert.Equal(0, code);
         using JsonDocument answer = JsonDocument.Parse(stdout);
         Assert.Equal("z-image-turbo", Assert.Single(answer.RootElement.EnumerateArray()).GetProperty("name").GetString());
+    }
+
+    private string Solid(string name, int width, int height)
+    {
+        RgbaImage image = new(width, height);
+        Span<ushort> samples = image.Samples;
+        for (int p = 0; p < samples.Length; p += 4)
+        {
+            (samples[p], samples[p + 1], samples[p + 2], samples[p + 3]) = (RgbaImage.From8(200), RgbaImage.From8(100), RgbaImage.From8(50), RgbaImage.Max);
+        }
+
+        string path = Path.Combine(root, name);
+        ImageEncoder.Save(image, path, new EncodeOptions(ImageFormat.Png));
+        return path;
     }
 
     private static async Task<(int Code, string Stdout, string Stderr)> Run(params string[] args)

@@ -69,6 +69,15 @@ public sealed partial class InstallerTests
         Assert.Contains(@"stage-engine.ps1"" -Out ""%PUBLISH%\engine""", publish, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void ThePublishPutsTheCommandLineClientBesideTheApp()
+    {
+        // PB97: a script finds revelei-cli.exe where the installer put Revelei.exe.
+        string publish = File.ReadAllText(Path.Combine(Repository.Root, "build", "publish.cmd"));
+
+        Assert.Matches(@"dotnet publish src\\Revelei\.Cli\\Revelei\.Cli\.csproj [^\n]*\^\s*\n[^\n]*\^\s*\n[^\n]*--output ""%PUBLISH%""", publish.Replace("\r\n", "\n", StringComparison.Ordinal));
+    }
+
     [GeneratedRegex(@"^\$release = '([^']+)'", RegexOptions.Multiline)]
     private static partial Regex StagedRelease();
 

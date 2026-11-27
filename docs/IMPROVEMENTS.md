@@ -231,32 +231,6 @@ In the app it is an operation on an open image (Extend); from outside, the comma
 client's `reframe`. A test holds the invariant: the original's pixels outside the band
 come back unchanged.
 
-### §PB97 A command-line client for generation
-
-Every way into generation goes through the window: `--open`, `--export` and `--engine`
-in docs/COMMAND-LINE.md exist so a UI case can reach a state, and they open the app. A
-script that wants an image back (Jogarei TV's thumbnails, run unattended by
-update-tv.cmd at the end of a production run) has nothing to call. VoiceStudio is the
-model this project should follow: its installer puts a `voicestudio.exe` CLI under
-resources\cli, which jogarei's site/scripts/tv-voice.mjs runs as `voicestudio speak ...
---out file`, starting the app's backend itself when it is closed and returning when the
-file is written.
-
-What it takes:
-
-- A console executable beside Revelei.exe (`revelei-cli.exe`) driving `GenerationClient`
-  and the host directly, with no window.
-- Verbs: `generate` (prompt to image), `reframe` (PB96: image, target size or aspect,
-  anchor, optional prompt), `edit` (PB94: image, mask or reference images, prompt,
-  strength), and `models` (what is installed, with each one's hardware verdict). Each takes
-  `--model`, `--seed`, `--steps`, `--out`, and `--json` for a machine-readable answer: the
-  file written, the seed, the time, where it ran.
-- Progress on stderr, one line per step; the answer on stdout; exit codes that tell a
-  refused request (bad input, missing model, a model that cannot take this input) from a
-  failed run and from a cancelled one (Ctrl+C cancels the host cleanly).
-- A missing model is a refusal naming it and how to get it, never a silent download.
-- Documented in docs/COMMAND-LINE.md beside the app's flags.
-
 ### §PB98 Generation parameters in a WebP
 
 PB82 writes a generated image's parameters into a PNG (an `iTXt` chunk keyed

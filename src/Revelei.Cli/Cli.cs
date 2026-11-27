@@ -33,6 +33,10 @@ internal static class Cli
           revelei-cli generate --prompt <text> --out <file.png> [--model <name>] [--seed <n>] [--steps <n>]
                                [--guidance <g>] [--size <W>x<H>] [--negative <text>] [--models <folder>]
                                [--engine <folder>|fake] [--json]
+          revelei-cli edit --image <file> --prompt <text> --out <file.png> [--mask <file>] [--reference <file>]...
+                           [--strength <0..1>] [and generate's options]
+          revelei-cli reframe --image <file> --aspect <W>:<H> --out <file.png> [--anchor centre|left|right|top|bottom]
+                              [--prompt <text>] [and generate's options]
           revelei-cli models [--models <folder>] [--json]
         """;
 
@@ -62,7 +66,7 @@ internal static class Cli
         return args[0] switch
         {
             "models" => await ModelsAsync(options!, stdout).ConfigureAwait(false),
-            "generate" => await GenerateAsync(options!, stdout, stderr, cancellation).ConfigureAwait(false),
+            "generate" or "edit" or "reframe" => await MakeAsync(args[0], options!, stdout, stderr, cancellation).ConfigureAwait(false),
             _ => await RefuseAsync(stderr, $"Unknown command {args[0]}.\n{Usage}").ConfigureAwait(false),
         };
     }
@@ -86,14 +90,28 @@ internal static class Cli
         return Ok;
     }
 
-    private static async Task<int> GenerateAsync(Options options, TextWriter stdout, TextWriter stderr, CancellationToken cancellation)
+    // generate, edit and reframe: the same checks, the same model and engine, one request each.
+    private static async Task<int> MakeAsync(string verb, Options options, TextWriter stdout, TextWriter stderr, CancellationToken cancellation)
     {
-        if (options.Prompt is null || options.Out is null)
+        string? missingArgs = verb switch
         {
-            return await RefuseAsync(stderr, $"generate needs --prompt and --out.\n{Usage}").ConfigureAwait(false);
+            "generate" when options.Prompt is null || options.Out is null => "generate needs --prompt and --out.",
+            "edit" when options.Prompt is null || options.Out is null || options.Image is null => "edit needs --image, --prompt and --out.",
+            "reframe" when options.Image is null || options.Aspect is null || options.Out is null => "reframe needs --image, --aspect and --out.",
+            _ => null,
+        };
+        if (missingArgs is not null)
+        {
+            return await RefuseAsync(stderr, $"{missingArgs}\n{Usage}").ConfigureAwait(false);
         }
 
-        if (PromptSafety.Refusal(options.Prompt) is { } unsafePrompt)
+        if (options.Image is { } source && !File.Exists(source))
+        {
+            return await RefuseAsync(stderr, $"--image {source} is not a file.").ConfigureAwait(false);
+        }
+
+        string prompt = options.Prompt ?? string.Empty;
+        if (PromptSafety.Refusal(prompt) is { } unsafePrompt)
         {
             return await RefuseAsync(stderr, unsafePrompt).ConfigureAwait(false);
         }
@@ -118,13 +136,25 @@ internal static class Cli
             return await RefuseAsync(stderr, $"{model.Title} does not fit this PC: {refused.Reason}").ConfigureAwait(false);
         }
 
+        bool edits = verb == "edit", reframes = verb == "reframe";
+        if (GenerationModels.Refusal(model, init: edits || reframes, mask: (edits && options.Mask is not null) || reframes, references: edits && options.References.Count > 0) is { } cannot)
+        {
+            return await RefuseAsync(stderr, cannot).ConfigureAwait(false);
+        }
+
         long seed = options.Seed ?? Random.Shared.NextInt64(0, int.MaxValue);
+        RgbaImage? original = options.Image is { } path ? ImageDecoder.Decode(path) : null;
+        (int width, int height) = edits && !options.Sized ? (Round16(original!.Width), Round16(original.Height)) : (options.Width, options.Height);
         GenerationRequest request = new(
-            model.Transformer, model.TextEncoder, model.Vae, options.Prompt, options.Width, options.Height,
+            model.Transformer, model.TextEncoder, model.Vae, prompt, width, height,
             options.Steps ?? model.Defaults.Steps, options.Guidance ?? model.Defaults.Guidance, seed, model.Verdict?.Fit == Fit.RunsSlower, options.Negative)
         {
             ClipL = model.ClipL,
             T5xxl = model.T5xxl,
+            InitImage = edits ? options.Image : null,
+            Mask = edits ? options.Mask : null,
+            Strength = options.Strength,
+            References = edits && options.References.Count > 0 ? options.References : null,
         };
 
         await using GenerationClient client = new(Path.Combine(AppContext.BaseDirectory, "Revelei.Generation.Host.exe"), engine);
@@ -133,10 +163,12 @@ internal static class Cli
         Stopwatch clock = Stopwatch.StartNew();
         try
         {
-            (RgbaImage image, GenerationRequest used) = await FittingGeneration.GenerateAsync(client, request, new GenerationFits(GenerationFits.DefaultPath), notices, progress, cancellation).ConfigureAwait(false);
-            string file = Path.GetFullPath(options.Out);
+            (RgbaImage image, GenerationRequest used) = verb == "reframe"
+                ? (await Reframe.ExtendAsync(client, request, original!, Reframe.Plan(original!.Width, original.Height, options.Aspect!.Value.Width, options.Aspect.Value.Height, options.Anchor), cancellation).ConfigureAwait(false), request)
+                : await FittingGeneration.GenerateAsync(client, request, new GenerationFits(GenerationFits.DefaultPath), notices, progress, cancellation).ConfigureAwait(false);
+            string file = Path.GetFullPath(options.Out!);
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            GenerationParameters made = new(options.Prompt, options.Negative, model.Name, model.Quantisation, image.Width, image.Height, used.Steps, used.Guidance, seed);
+            GenerationParameters made = new(prompt, options.Negative, model.Name, model.Quantisation, image.Width, image.Height, used.Steps, used.Guidance, seed);
             ImageEncoder.Save(image, file, new EncodeOptions(ImageEncoder.FormatFor(file) ?? ImageFormat.Png, Parameters: made));
             double seconds = Math.Round(clock.Elapsed.TotalSeconds, 1);
             await stdout.WriteLineAsync(options.Json
@@ -155,6 +187,9 @@ internal static class Cli
             return Failed;
         }
     }
+
+    // The engine takes sizes in multiples of 16.
+    private static int Round16(int pixels) => Math.Clamp((int)Math.Round(pixels / 16.0) * 16, 64, 4096);
 
     private static async Task<int> RefuseAsync(TextWriter stderr, string message)
     {

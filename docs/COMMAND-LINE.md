@@ -36,8 +36,21 @@ back. It uses the models the app downloaded and the generation engine beside it.
 revelei-cli generate --prompt <text> --out <file.png> [--model <name>] [--seed <n>] [--steps <n>]
                      [--guidance <g>] [--size <W>x<H>] [--negative <text>] [--models <folder>]
                      [--engine <folder>|fake] [--json]
+revelei-cli edit --image <file> --prompt <text> --out <file.png> [--mask <file>] [--reference <file>]...
+                 [--strength <0..1>] [and generate's options]
+revelei-cli reframe --image <file> --aspect <W>:<H> --out <file.png> [--anchor centre|left|right|top|bottom]
+                    [--prompt <text>] [and generate's options]
 revelei-cli models [--models <folder>] [--json]
 ```
+
+The installer puts it beside `Revelei.exe`.
+
+`edit` starts from `--image`, at its own size unless `--size` says otherwise: `--strength` is how
+much of it is redrawn (0 keeps it, 1 redraws all, 0.75 by default), a `--mask` limits the redraw
+to its white area, and `--reference` (once per image) gives a model with edit conditioning images
+to work from; a model that cannot take one is refused before anything loads. `reframe` widens
+`--image` to `--aspect` around it, at the image's own resolution, keeping every pixel of the
+original but a feathered seam; it is best with a fill model.
 
 `generate` writes the image to `--out` (PNG, JPG or WebP by extension, with the prompt and seed in
 a PNG or JPEG) and prints its path, or with `--json` a line such as

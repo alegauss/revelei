@@ -5,7 +5,32 @@ namespace Revelei.Cli;
 /// <summary>PB97: a command's flags, every one taking a value after a space, except --json.</summary>
 internal sealed record Options
 {
-    private static readonly string[] Valued = ["--prompt", "--out", "--model", "--seed", "--steps", "--guidance", "--size", "--negative", "--models", "--engine"];
+    private static readonly string[] Valued =
+    [
+        "--prompt", "--out", "--model", "--seed", "--steps", "--guidance", "--size", "--negative", "--models", "--engine",
+        "--image", "--mask", "--reference", "--strength", "--aspect", "--anchor",
+    ];
+
+    /// <summary>edit and reframe: the picture to start from.</summary>
+    public string? Image { get; private init; }
+
+    /// <summary>edit: where it may paint, white over what is redrawn.</summary>
+    public string? Mask { get; private init; }
+
+    /// <summary>edit: reference images, --reference given once for each.</summary>
+    public IReadOnlyList<string> References { get; private init; } = [];
+
+    /// <summary>edit: how much of the image is redrawn, 0 to 1.</summary>
+    public float Strength { get; private init; } = 0.75f;
+
+    /// <summary>reframe: the aspect to widen to, e.g. 16:9.</summary>
+    public (int Width, int Height)? Aspect { get; private init; }
+
+    /// <summary>reframe: where the original sits.</summary>
+    public Revelei.Generation.ReframeAnchor Anchor { get; private init; } = Revelei.Generation.ReframeAnchor.Centre;
+
+    /// <summary>Whether --size was given, so edit keeps the image's own size otherwise.</summary>
+    public bool Sized { get; private init; }
 
     /// <summary>What to draw.</summary>
     public string? Prompt { get; private init; }
@@ -101,7 +126,19 @@ internal sealed record Options
                 "--seed" => long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long seed) ? read with { Seed = seed } : null,
                 "--steps" => int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int steps) && steps is >= 1 and <= 200 ? read with { Steps = steps } : null,
                 "--guidance" => float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float guidance) && guidance is >= 0 and <= 30 ? read with { Guidance = guidance } : null,
-                "--size" => Size(value) is { } size ? read with { Width = size.Width, Height = size.Height } : null,
+                "--size" => Size(value) is { } size ? read with { Width = size.Width, Height = size.Height, Sized = true } : null,
+                "--image" => read with { Image = value },
+                "--mask" => read with { Mask = value },
+                "--reference" => read with { References = [.. read.References, value] },
+                "--strength" => float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float strength) && strength is >= 0 and <= 1 ? read with { Strength = strength } : null,
+                "--aspect" => Ratio(value) is { } ratio ? read with { Aspect = ratio } : null,
+                "--anchor" => value switch
+                {
+                    "centre" or "center" => read with { Anchor = Revelei.Generation.ReframeAnchor.Centre },
+                    "left" or "top" or "start" => read with { Anchor = Revelei.Generation.ReframeAnchor.Start },
+                    "right" or "bottom" or "end" => read with { Anchor = Revelei.Generation.ReframeAnchor.End },
+                    _ => null,
+                },
                 _ => null,
             };
             if (next is null)
@@ -123,6 +160,15 @@ internal sealed record Options
         error = null;
         return true;
     }
+
+    // W:H, e.g. 16:9.
+    private static (int Width, int Height)? Ratio(string value) =>
+        value.Split(':') is [{ } w, { } h]
+            && int.TryParse(w, NumberStyles.Integer, CultureInfo.InvariantCulture, out int width)
+            && int.TryParse(h, NumberStyles.Integer, CultureInfo.InvariantCulture, out int height)
+            && width is >= 1 and <= 100 && height is >= 1 and <= 100
+            ? (width, height)
+            : null;
 
     // WxH in multiples of 16, as the engine takes.
     private static (int Width, int Height)? Size(string value) =>

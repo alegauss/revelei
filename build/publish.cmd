@@ -33,6 +33,18 @@ if errorlevel 1 (
     exit /b 1
 )
 
+rem PB97: revelei-cli.exe beside Revelei.exe, published the same way, so a script can generate
+rem with what the app installed; its natives are the app's, written to the same folder.
+echo.
+echo === Publishing revelei-cli ===
+dotnet publish src\Revelei.Cli\Revelei.Cli.csproj --configuration Release --runtime win-x64 ^
+    --self-contained true -p:PublishSingleFile=true -p:PublishReadyToRun=true ^
+    -p:IncludeNativeLibrariesForSelfExtract=false -p:DebugType=none --output "%PUBLISH%" --nologo
+if errorlevel 1 (
+    echo *** Publishing revelei-cli failed. ***
+    exit /b 1
+)
+
 echo.
 echo === Collecting third-party notices ===
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0collect-notices.ps1" -Out "%PUBLISH%\licenses"
