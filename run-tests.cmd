@@ -10,8 +10,10 @@ rem Usage:  run-tests.cmd [Configuration]        default Debug
 set "CONFIG=%~1"
 if "%CONFIG%"=="" set "CONFIG=Debug"
 
-rem How long one test may run before it is taken as hung, ended and named.
-if "%REVELEI_HANG%"=="" set "REVELEI_HANG=10m"
+rem How long one test may run before it is taken as hung, ended and named. The winwright cases
+rem are one test that took 6 to 9 minutes in the guest on 2026-11-27 and grows with every case, so
+rem 10 minutes ended a slow run that was still working (PB101); 20 still catches a real hang.
+if "%REVELEI_HANG%"=="" set "REVELEI_HANG=20m"
 
 pushd "%~dp0"
 
