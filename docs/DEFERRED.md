@@ -36,3 +36,4 @@
 
 ## Block K — Reframe that matches Ideogram
 
+- ⏸ **PB106** (deps: PB104 ✅) (from: jogarei) **No fill model is in the catalog, so reframe runs on text-to-image and leaves a hard seam on each side** — set aside (Needs owner's HF license, a desk): FLUX.1 Fill pinned in generation-sources.json, the engine checked to load it, and the app asking for the token. → §PB106
