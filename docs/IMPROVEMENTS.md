@@ -218,24 +218,6 @@ Then the Models panel (PB75) gets Check now with the catalog's date, which runs
 automatically" switch, off by default, that queues every card offering Update after a
 refresh.
 
-### §PB85 A quantisation picker on each card
-
-PB75's card shows the quantisation `HardwareFit.Recommend` picked (or the one installed)
-and its verdict, and Download fetches that one. A person who wants the larger, slower
-one on an 8 GB card, or the smaller one to save disk, cannot choose it.
-
-Add a picker to each card that lists every quantisation the catalog gives the model,
-each with its size and its own `HardwareFit.Judge` verdict, the recommended one first
-and marked. `ModelCardRow` carries the choice; Download enqueues it
-(`DownloadQueue.Enqueue` already takes the quantisation). A model already installed in
-one quantisation shows the others as a switch: download the new one, then remove the old
-(for a diffusion model the shared files the two have in common stay,
-`ModelDownloads.Remove`).
-
-Today's ONNX models list fp32 alone in the catalog, so the picker only appears where the
-catalog lists more than one; the winwright case needs a schema 2 fixture catalog with
-two quantisations, served by the existing fixture server.
-
 ## Block J — Generate an image from a prompt
 
 ### §PB94 Image, mask and reference inputs for generation

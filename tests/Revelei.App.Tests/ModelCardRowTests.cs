@@ -42,11 +42,27 @@ public sealed class ModelCardRowTests
     }
 
     [Fact]
-    public void AnInstalledModelShowsNoPickerAndKeepsItsQuantisation()
+    public void AnInstalledGenerationModelSwitchesToTheQuantisationChosen()
     {
         ModelCardRow row = new(Card(installed: true), null, running: false);
 
-        Assert.Equal(Visibility.Collapsed, row.QuantisationVisibility);
-        Assert.Equal("q4", row.DownloadQuantisation);
+        Assert.Equal((Visibility.Visible, Visibility.Collapsed, "q4"), (row.QuantisationVisibility, row.DownloadVisibility, row.DownloadQuantisation));
+        Assert.Matches(@"^Generate · 6[.,]0 GB on disk · q4 · Apache-2\.0$", row.Detail);
+
+        row.Chosen = Q8;
+
+        Assert.Equal(("Switch", Visibility.Visible, "q8"), (row.DownloadLabel, row.DownloadVisibility, row.DownloadQuantisation));
+        Assert.Matches(@"^Generate · 12[.,]0 GB to download · q8 · Apache-2\.0$", row.Detail);
+    }
+
+    [Fact]
+    public void TheInstallersModelsAndOtherGroupsShowNoSwitch()
+    {
+        ModelCardRow bundled = new(Card(installed: true) with { Bundled = true }, null, running: false);
+        ModelCardRow upscaler = new(Card(installed: true) with { Group = "Upscale" }, null, running: false);
+
+        Assert.Equal(Visibility.Collapsed, bundled.QuantisationVisibility);
+        Assert.Equal(Visibility.Collapsed, upscaler.QuantisationVisibility);
+        Assert.Equal("q4", upscaler.DownloadQuantisation);
     }
 }

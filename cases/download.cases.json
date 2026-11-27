@@ -27,12 +27,18 @@
       "name": "a window whose catalog lists a model in two quantisations",
       "arguments": ["--models", "{files}/models", "--manifest", "cases/fixtures/download/catalog-quantisations.json", "--provider", "cpu"],
       "shareable": false
+    },
+    {
+      "name": "a window with a model installed in one of two quantisations",
+      "files": [{ "from": "cases/fixtures/download/tiny-diffusion/installed.json", "to": "models/tiny-diffusion/installed.json" }],
+      "arguments": ["--models", "{files}/models", "--manifest", "cases/fixtures/download/catalog-quantisations.json", "--provider", "cpu"],
+      "shareable": false
     }
   ],
 
   "cases": [
     {
-      // Which one is recommended depends on the desk's GPU (q8 runs well on one, q4 is the lighter CPU run), so the names are not pinned.
+      // Which one is recommended depends on the desk's GPU, so each is picked by name rather than by place; the items are named by quantisation alone.
       "name": "a model card lists every quantisation and Download follows the one chosen",
       "catches": "a card that offers only the recommended quantisation, or one whose size and verdict stay on it after another is chosen",
       "filed": "PB85",
@@ -40,9 +46,27 @@
       "fixture": "a window whose catalog lists a model in two quantisations",
       "steps": [
         { "locator": "Button#ModelsButton", "act": "invoke", "named": "the Models panel is opened" },
-        { "locator": "ComboBox#Quantisation-tiny-diffusion", "act": "read", "reads": "picked", "matches": "^q[48] · [12] MB · .+ · recommended$", "named": "the card's picker starts on the recommended quantisation" },
-        { "locator": "ComboBox#Quantisation-tiny-diffusion", "act": "pick at", "with": "1", "reads": "picked", "matches": "^q[48] · [12] MB · [^·]+$", "named": "the other one is chosen" },
-        { "locator": "Text#ModelDetail-tiny-diffusion", "act": "read", "reads": "name", "matches": "^Generate · [12] MB to download · q[48] · Apache-2\\.0$", "named": "the card's size and quantisation follow the choice" },
+        { "locator": "ComboBox#Quantisation-tiny-diffusion", "act": "pick", "with": "q8", "reads": "picked", "expect": "q8", "named": "the larger quantisation is chosen" },
+        { "locator": "Text#ModelDetail-tiny-diffusion", "act": "read", "reads": "name", "expect": "Generate · 2 MB to download · q8 · Apache-2.0", "named": "the card says its size" },
+        { "locator": "ComboBox#Quantisation-tiny-diffusion", "act": "pick", "with": "q4", "reads": "picked", "expect": "q4", "named": "the smaller one is chosen" },
+        { "locator": "Text#ModelDetail-tiny-diffusion", "act": "read", "reads": "name", "expect": "Generate · 1 MB to download · q4 · Apache-2.0", "named": "and the card follows it" },
+        { "locator": "Button#ModelsClose", "act": "invoke", "named": "the Models panel is closed" }
+      ]
+    },
+
+    {
+      "name": "an installed generation model offers a switch to another quantisation",
+      "catches": "an installed model stuck on the quantisation it was downloaded in, or a switch offered for the one already on disk",
+      "filed": "PB85",
+      "tags": ["models", "download"],
+      "fixture": "a window with a model installed in one of two quantisations",
+      "steps": [
+        { "locator": "Button#ModelsButton", "act": "invoke", "named": "the Models panel is opened" },
+        { "locator": "ComboBox#Quantisation-tiny-diffusion", "act": "read", "reads": "picked", "expect": "q4", "named": "the picker starts on the installed quantisation" },
+        { "locator": "Button#Download-tiny-diffusion", "act": "read", "absent": true, "named": "with nothing to download" },
+        { "locator": "ComboBox#Quantisation-tiny-diffusion", "act": "pick", "with": "q8", "reads": "picked", "expect": "q8", "named": "the other quantisation is chosen" },
+        { "locator": "Button#Download-tiny-diffusion", "act": "read", "reads": "name", "expect": "Switch tiny-diffusion", "named": "the card offers to switch to it" },
+        { "locator": "Text#ModelDetail-tiny-diffusion", "act": "read", "reads": "name", "expect": "Generate · 2 MB to download · q8 · Apache-2.0", "named": "saying what the switch downloads" },
         { "locator": "Button#ModelsClose", "act": "invoke", "named": "the Models panel is closed" }
       ]
     },

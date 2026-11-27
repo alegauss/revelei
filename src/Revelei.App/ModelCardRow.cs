@@ -39,24 +39,33 @@ public sealed class ModelCardRow(ModelCard card, QueuedDownload? queued, bool ru
             }
 
             chosen = value;
-            foreach (string changed in (string[])[nameof(Chosen), nameof(Detail), nameof(Fit), nameof(DownloadVisibility)])
+            foreach (string changed in (string[])[nameof(Chosen), nameof(Detail), nameof(Fit), nameof(DownloadVisibility), nameof(DownloadLabel), nameof(DownloadName)])
             {
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(changed));
             }
         }
     }
 
-    /// <summary>The quantisation Download fetches: the one chosen on a model not yet here, else the card's.</summary>
-    public string? DownloadQuantisation => Card.Installed ? Card.Quantisation : Chosen?.Quantisation ?? Card.Quantisation;
+    /// <summary>The quantisation Download fetches: the one chosen, else the card's.</summary>
+    public string? DownloadQuantisation => Switchable || !Card.Installed ? Chosen?.Quantisation ?? Card.Quantisation : Card.Quantisation;
 
-    /// <summary>PB85: the picker shows on a model not on this PC whose catalog lists more than one quantisation.</summary>
-    public Visibility QuantisationVisibility => queued is null && !Card.Installed && Choices.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>
+    /// PB85: the picker shows where the catalog lists more than one quantisation, on a model not on
+    /// this PC or on a downloaded generation model, whose files the switch can replace.
+    /// </summary>
+    public Visibility QuantisationVisibility => queued is null && Choices.Count > 1 && (!Card.Installed || Switchable) ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>The picker's automation id.</summary>
     public string QuantisationId => $"Quantisation-{Name}";
 
-    // What the card describes: the chosen quantisation on a model not yet here, the installed one otherwise.
-    private QuantisationChoice? Shown => Card.Installed ? null : Chosen;
+    // A downloaded generation model, not the installer's: the one kind a quantisation switch applies to.
+    private bool Switchable => Card is { Installed: true, Bundled: false, Group: "Generate" } && Card.State != UpdateState.Withdrawn;
+
+    // Whether the chosen quantisation differs from the installed one, so Download switches to it.
+    private bool Switching => Switchable && Chosen is { } choice && choice.Quantisation != Card.Quantisation;
+
+    // What the card describes: the chosen quantisation where it is not the one on disk, else the card's own.
+    private QuantisationChoice? Shown => Card.Installed && !Switching ? null : Chosen;
 
     /// <summary>The model's folder name, which every button carries as its tag.</summary>
     public string Name => Card.Name;
@@ -68,7 +77,7 @@ public sealed class ModelCardRow(ModelCard card, QueuedDownload? queued, bool ru
     public string Detail => string.Join(" · ", new[]
     {
         Card.Group,
-        Card.Installed ? $"{DownloadText.Size(Card.DiskBytes)} on disk" : $"{DownloadText.Size(Shown?.DownloadBytes ?? Card.DownloadBytes)} to download",
+        Card.Installed && Shown is null ? $"{DownloadText.Size(Card.DiskBytes)} on disk" : $"{DownloadText.Size(Shown?.DownloadBytes ?? Card.DownloadBytes)} to download",
         Shown?.Quantisation ?? Card.Quantisation,
         string.IsNullOrEmpty(Card.License) ? null : Card.License,
         Card.NonCommercial ? "non-commercial" : null,
@@ -101,13 +110,13 @@ public sealed class ModelCardRow(ModelCard card, QueuedDownload? queued, bool ru
     };
 
     /// <summary>Download, or Update where the catalog has a newer one.</summary>
-    public string DownloadLabel => Card.CanUpdate ? "Update" : "Download";
+    public string DownloadLabel => Switching ? "Switch" : Card.CanUpdate ? "Update" : "Download";
 
     /// <summary>Pause, or Resume on a paused item.</summary>
     public string PauseLabel => queued is { Paused: true } ? "Resume" : "Pause";
 
     /// <summary>Download or Update shows when there is something to fetch and it is not queued.</summary>
-    public Visibility DownloadVisibility => queued is null && (!Card.Installed || Card.CanUpdate) && Card.Verdict is not null && Card.State != UpdateState.Withdrawn
+    public Visibility DownloadVisibility => queued is null && (!Card.Installed || Card.CanUpdate || Switching) && Card.Verdict is not null && Card.State != UpdateState.Withdrawn
             && Shown?.Verdict.Fit is not Inference.Fit.DoesNotFit
         ? Visibility.Visible
         : Visibility.Collapsed;

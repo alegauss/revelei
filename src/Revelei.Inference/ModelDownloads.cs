@@ -459,8 +459,33 @@ public static class ModelDownloads
         }
 
         Directory.CreateDirectory(folder);
+        InstalledRecord? before = InstalledRecord.Read(folder);
         new InstalledRecord(ModelUpdates.VersionOf(listed), quantisation, DateTimeOffset.Now, uses).Write(folder);
+
+        // PB85: a switch to another quantisation lets go of the old one's files, once the new one is in.
+        if (before is not null)
+        {
+            Release(root, before.Files.Values.Except(uses.Values, StringComparer.Ordinal));
+        }
+
         return new DownloadResult(fetched, present);
+    }
+
+    /// <summary>
+    /// Deletes these shared files where no model's installed.json names them any more. Only the
+    /// ones named, never a sweep: another queued download's .part in the same folder must stay.
+    /// </summary>
+    private static void Release(string root, IEnumerable<string> hashes)
+    {
+        string shared = Path.Combine(root, SharedFolder);
+        HashSet<string> used = [.. Directory.EnumerateDirectories(root)
+            .Select(InstalledRecord.Read)
+            .OfType<InstalledRecord>()
+            .SelectMany(r => r.Files.Values)];
+        foreach (string hash in hashes.Where(h => !used.Contains(h)))
+        {
+            File.Delete(Path.Combine(shared, hash));
+        }
     }
 
     /// <summary>

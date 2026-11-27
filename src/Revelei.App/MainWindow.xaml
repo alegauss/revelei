@@ -612,7 +612,14 @@
                         <!-- PB85: every quantisation the catalog lists, each with its size and verdict. -->
                         <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Chosen, Mode=TwoWay}" Visibility="{Binding QuantisationVisibility}"
                                   HorizontalAlignment="Left" MinWidth="260" Margin="0,4,0,2" AutomationProperties.AutomationId="{Binding QuantisationId}"
-                                  AutomationProperties.Name="Quantisation to download" />
+                                  AutomationProperties.Name="Quantisation to download">
+                          <!-- Each item is named by its quantisation alone; its size and verdict are what it shows. -->
+                          <ComboBox.ItemContainerStyle>
+                            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                              <Setter Property="AutomationProperties.Name" Value="{Binding Quantisation}" />
+                            </Style>
+                          </ComboBox.ItemContainerStyle>
+                        </ComboBox>
                         <TextBlock Text="{Binding Status}" Style="{StaticResource StatCaption}" TextWrapping="Wrap" AutomationProperties.AutomationId="{Binding StatusId}" />
                       </StackPanel>
                     </DockPanel>

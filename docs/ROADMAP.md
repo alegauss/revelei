@@ -27,8 +27,6 @@
 
 ## Block I — Model manager: catalog, updates and hardware fit
 
-- ⏳ **PB85** (deps: PB75 ✅) **A model card offers only the recommended quantisation; a larger or smaller one cannot be chosen** — An installed model switched to another quantisation: the new one downloaded, then the old one's own files removed. → §PB85
-
 ## Block J — Generate an image from a prompt
 
 - 📋 **PB94** (deps: PB78 ✅) **Generation takes only a prompt: no image or mask reaches the engine, so a picture cannot be extended or edited** — stable-diffusion.cpp already does image-to-image, inpainting and reference editing, and the host leaves those inputs zeroed. → §PB94
@@ -45,12 +43,6 @@
   the -Register package creates one image (Revelei.Generation.Host.exe starts from the
   package folder) and comes back up with package identity after the models folder is
   moved.
-
-## Done when — PB85
-
-- **An installed model can be switched to another quantisation** On an installed card
-  the picker offers the other quantisations; choosing one downloads it, then removes the
-  old one's files except those the two share, and the card shows the new one installed.
 
 ## Non-goals
 
