@@ -8,4 +8,4 @@ Console.CancelKeyPress += (_, e) =>
     stop.Cancel();
 };
 
-return await Cli.RunAsync(args, Console.Out, Console.Error, stop.Token).ConfigureAwait(false);
+return await Cli.RunAsync(args, Console.Out, Console.Error, stop.Token, Console.In).ConfigureAwait(false);

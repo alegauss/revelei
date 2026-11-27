@@ -98,7 +98,12 @@ public sealed record DownloadFailure(string What, string Todo)
         string keeping = kept >= 1 << 20 ? $" The {kept >> 20} MB already downloaded are kept." : string.Empty;
         return failure switch
         {
-            HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError } =>
+            // PB106: the license is accepted on huggingface.co and the token given once; nothing was lost.
+            GatedModelException gated => new(gated.HadToken
+                ? "Hugging Face refused the token for this model."
+                : "This model is gated on Hugging Face.",
+                $"Accept its license at {gated.Page} while signed in, then give Revelei a read token (revelei-cli models token) and try again." + keeping),
+            HttpRequestException { HttpRequestError:HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError } =>
                 new("This PC seems to be offline.", "Connect to the internet and try again." + keeping),
             HttpRequestException { StatusCode: { } missing } when (int)missing is >= 400 and < 500 =>
                 new($"The download server no longer has this file (error {(int)missing}).", "Update Revelei, which knows the current download locations, then try again." + keeping),

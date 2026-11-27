@@ -163,6 +163,23 @@ public sealed class CliDownloadTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(Models, ".shared")));
     }
 
+    [Fact]
+    public async Task TokenKeepsTheLineReadFromStdinAndRefusesABlankOne()
+    {
+        // PB106: the token comes from stdin, never the command line, and goes to the credential store.
+        List<string> kept = [];
+        Cli.TokenStore.Value = kept.Add;
+        using StringWriter stdout = new(), stderr = new();
+
+        int code = await Cli.RunAsync(["models", "token"], stdout, stderr, TestContext.Current.CancellationToken, new StringReader("  hf_abc123  \n"));
+        int blank = await Cli.RunAsync(["models", "token"], stdout, stderr, TestContext.Current.CancellationToken, new StringReader("\n"));
+        int argued = await Cli.RunAsync(["models", "token", "hf_abc123"], stdout, stderr, TestContext.Current.CancellationToken, new StringReader(string.Empty));
+
+        Assert.Equal((0, 2, 2), (code, blank, argued));
+        Assert.Equal(["hf_abc123"], kept);
+        Assert.Contains(HuggingFaceToken.Target, stdout.ToString(), StringComparison.Ordinal);
+    }
+
     private object Part(string role, string name) => new { role, file = Listed(name, System.Text.Encoding.UTF8.GetBytes(name + " bytes")) };
 
     private object Listed(string name, byte[] bytes)

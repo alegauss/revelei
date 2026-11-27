@@ -42,6 +42,7 @@ revelei-cli reframe --image <file> --aspect <W>:<H> --out <file.png> [--anchor c
                     [--prompt <text>] [and generate's options]
 revelei-cli models [--available] [--models <folder>] [--manifest <file>] [--json]
 revelei-cli models download <name> [--quantisation <q>] [--models <folder>] [--manifest <file>] [--json]
+revelei-cli models token [--clear]
 ```
 
 The installer puts it beside `Revelei.exe`.
@@ -79,6 +80,15 @@ Ctrl+C stops it and keeps what arrived, and the next download goes on from there
 
 Only one download runs into a models folder at a time: while the app downloads into it, the CLI
 says so and waits, and the app waits for the CLI the same way.
+
+Some models are gated on Hugging Face: their files download only for an account that accepted the
+model's license on its page. Accept it there, create a read token at
+huggingface.co/settings/tokens, and give it to Revelei once with `revelei-cli models token`, which
+reads the token from stdin so it never appears on a command line, and keeps it in the Windows
+credential store for your Windows user. The `HF_TOKEN` environment variable, when set, is used
+instead. The token is sent to huggingface.co alone. A gated download without an accepted license
+or a token stops at once and names the page to visit; `models token --clear` removes the stored
+token.
 
 `models download engine-cuda12` is refused on a PC without an NVIDIA GPU, and in the Microsoft
 Store's package, which may not download code. `--manifest` reads another catalog file, as the app's

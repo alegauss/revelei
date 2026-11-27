@@ -40,12 +40,14 @@ internal static class Cli
                               [--prompt <text>] [and generate's options]
           revelei-cli models [--available] [--models <folder>] [--manifest <file>] [--json]
           revelei-cli models download <name> [--quantisation <q>] [--models <folder>] [--manifest <file>] [--json]
+          revelei-cli models token [--clear]      (reads a Hugging Face read token from stdin)
         """;
 
     // Tests stand these in for the network, the GPUs and the package; each flows only through its own awaits.
     internal static readonly AsyncLocal<HttpMessageHandler?> Network = new();
     internal static readonly AsyncLocal<IReadOnlyList<GpuAdapter>?> Adapters = new();
     internal static readonly AsyncLocal<bool?> Packaged = new();
+    internal static readonly AsyncLocal<Action<string>?> TokenStore = new();
 
     /// <summary>PCI vendor id of NVIDIA, the only GPUs the CUDA engine runs on (PB99).</summary>
     private const uint Nvidia = 0x10DE;
@@ -57,8 +59,9 @@ internal static class Cli
     /// <param name="stdout">Where the answer goes.</param>
     /// <param name="stderr">Where progress and refusals go.</param>
     /// <param name="cancellation">Ctrl+C.</param>
+    /// <param name="stdin">PB106: where models token reads the token, so it never stands on a command line.</param>
     /// <returns>The exit code.</returns>
-    public static async Task<int> RunAsync(IReadOnlyList<string> args, TextWriter stdout, TextWriter stderr, CancellationToken cancellation)
+    public static async Task<int> RunAsync(IReadOnlyList<string> args, TextWriter stdout, TextWriter stderr, CancellationToken cancellation, TextReader? stdin = null)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(stdout);
@@ -66,6 +69,12 @@ internal static class Cli
         if (args.Count == 0)
         {
             return await RefuseAsync(stderr, Usage).ConfigureAwait(false);
+        }
+
+        // PB106: models token reads a line from stdin and keeps it; --clear forgets it.
+        if (args.Count >= 2 && args[0] == "models" && args[1] == "token")
+        {
+            return await TokenAsync([.. args.Skip(2)], stdin ?? TextReader.Null, stdout, stderr).ConfigureAwait(false);
         }
 
         // PB105: models download <name> takes the name before its flags.
@@ -244,6 +253,38 @@ internal static class Cli
         {
             await stderr.WriteLineAsync(failure.Message).ConfigureAwait(false);
             return Failed;
+        }
+    }
+
+    // PB106: the Hugging Face token a gated model needs, kept in the Windows credential store.
+    private static async Task<int> TokenAsync(IReadOnlyList<string> flags, TextReader stdin, TextWriter stdout, TextWriter stderr)
+    {
+        switch (flags)
+        {
+            case ["--clear"]:
+                await stdout.WriteLineAsync(HuggingFaceToken.Forget() ? "The stored Hugging Face token is removed." : "No Hugging Face token was stored.").ConfigureAwait(false);
+                return Ok;
+            case []:
+                string? token = (await stdin.ReadLineAsync().ConfigureAwait(false))?.Trim();
+                if (string.IsNullOrEmpty(token) || token.Any(char.IsWhiteSpace))
+                {
+                    return await RefuseAsync(stderr, "models token reads one Hugging Face token from stdin, e.g. type the token into: revelei-cli models token").ConfigureAwait(false);
+                }
+
+                try
+                {
+                    (TokenStore.Value ?? HuggingFaceToken.Save)(token);
+                }
+                catch (IOException failed)
+                {
+                    await stderr.WriteLineAsync(failed.Message).ConfigureAwait(false);
+                    return Failed;
+                }
+
+                await stdout.WriteLineAsync($"The Hugging Face token is kept in the Windows credential store as {HuggingFaceToken.Target}; {HuggingFaceToken.Variable}, when set, is used instead.").ConfigureAwait(false);
+                return Ok;
+            default:
+                return await RefuseAsync(stderr, $"models token takes the token on stdin, or --clear.\n{Usage}").ConfigureAwait(false);
         }
     }
 

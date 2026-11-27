@@ -132,3 +132,4 @@
 
 - ✅ **PB104** (from: jogarei) **The embedded catalog lists no generation model, so no install can download one from the app or the CLI** — The embedded catalog lists the three generation models, so a fresh install offers them in Models and Create with no signed catalog (design recorded in `scripts/build-manifest.py`).
 - ✅ **PB105** (from: jogarei) **revelei-cli cannot download a model or the CUDA engine, so a script waits on a person in the app** — revelei-cli models download fetches a model or the engine as the app does, --available lists verdicts, and a folder lock keeps the two apart (design recorded in `docs/COMMAND-LINE.md`).
+- ✅ **PB106 (gated downloads)** (from: jogarei) **No fill model is in the catalog, so reframe runs on text-to-image and leaves a hard seam on each side** — A gated file downloads with the Hugging Face token kept by revelei-cli models token or HF_TOKEN, and without one stops naming the license page.

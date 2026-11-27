@@ -687,10 +687,18 @@ public static class ModelDownloads
             have = 0;
         }
 
-        using HttpRequestMessage request = new(HttpMethod.Get, new Uri(expected.Url));
+        Uri address = new(expected.Url);
+        using HttpRequestMessage request = new(HttpMethod.Get, address);
         if (have > 0)
         {
             request.Headers.Range = new RangeHeaderValue(have, null);
+        }
+
+        // PB106: a gated model's files need the person's Hugging Face token, sent to huggingface.co alone.
+        string? token = HuggingFaceToken.Applies(address) ? HuggingFaceToken.Read() : null;
+        if (token is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
 
         // The client has no timeout, since a 325 MB file may take many minutes; what fails is a
@@ -700,6 +708,11 @@ public static class ModelDownloads
         try
         {
             using HttpResponseMessage response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, stall.Token).ConfigureAwait(false);
+            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden && HuggingFaceToken.Applies(address))
+            {
+                throw new GatedModelException(HuggingFaceToken.PageOf(address), token is not null);
+            }
+
             response.EnsureSuccessStatusCode();
             bool resumed = have > 0 && response.StatusCode == HttpStatusCode.PartialContent;
             if (!resumed)
@@ -792,6 +805,7 @@ public static class ModelDownloads
     // there, which no retry changes (PB59), so it is reported at once.
     private static bool Transient(Exception failure) => failure switch
     {
+        GatedModelException => false, // PB106: only the person, accepting a license or saving a token, changes it.
         HttpRequestException { StatusCode: { } status } => (int)status >= 500,
         HttpRequestException or IOException => true,
         _ => false,
