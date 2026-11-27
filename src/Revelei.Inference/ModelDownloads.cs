@@ -61,6 +61,7 @@ public enum ModelKind
 /// <param name="Note">PB71: one line on what this version changed, which an update shows.</param>
 /// <param name="Task">PB75: what it does (upscale, face-restore, background-removal, denoise...), which groups it.</param>
 /// <param name="Defaults">PB80: a generation model's steps and guidance.</param>
+/// <param name="Inputs">PB94: what a generation model takes besides a prompt: init, mask, references.</param>
 public sealed record ManifestModel(
     string Name,
     ManifestFile? Meta,
@@ -72,7 +73,8 @@ public sealed record ManifestModel(
     IReadOnlyDictionary<string, ManifestQuantisation>? Quantisations = null,
     string? Note = null,
     string? Task = null,
-    ModelDefaults? Defaults = null);
+    ModelDefaults? Defaults = null,
+    IReadOnlyList<string>? Inputs = null);
 
 /// <summary>
 /// scripts/build-manifest.py's manifest.json (PB12), schema 1, or the catalog PB70 publishes at a
@@ -181,7 +183,8 @@ public sealed record ModelManifest(int Schema, string Version, IReadOnlyList<Man
         bool NonCommercial = false,
         string? Note = null,
         string? Task = null,
-        ModelDefaults? Defaults = null)
+        ModelDefaults? Defaults = null,
+        IReadOnlyList<string>? Inputs = null)
     {
         public ManifestModel Read()
         {
@@ -210,7 +213,7 @@ public sealed record ModelManifest(int Schema, string Version, IReadOnlyList<Man
                 }
             }
 
-            return new ManifestModel(Name, Meta, variants, License, Version, kind, NonCommercial, Quantisations, Note, Task, Defaults);
+            return new ManifestModel(Name, Meta, variants, License, Version, kind, NonCommercial, Quantisations, Note, Task, Defaults, Inputs);
         }
     }
 

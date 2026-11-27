@@ -182,34 +182,6 @@ refresh.
 
 ## Block J — Generate an image from a prompt
 
-### §PB94 Image, mask and reference inputs for generation
-
-`GenerationRequest` (src/Revelei.Generation/Generation.cs) carries a prompt, a size,
-steps, guidance and a seed, and nothing else reaches stable-diffusion.cpp. The engine
-itself takes far more: `SdImgGenParams` in src/Revelei.Generation.Host/Native.cs already
-lays out `InitImage`, `MaskImage`, `Strength` and `RefImages`, which are how sd.cpp does
-image-to-image, inpainting (an init image plus a mask, white where it may paint) and
-reference-image editing (FLUX Kontext, Qwen-Image-Edit). The host leaves them zeroed.
-
-What it takes:
-
-- The request grows optional inputs: an init image, a mask, a strength (0..1, how much of the
-  init image is redrawn) and up to a few reference images. Paths in the request, decoded by
-  the host with Revelei.Imaging, handed to sd.cpp as `SdImage` (RGB for images, one channel
-  for the mask), freed after the call.
-- The host message and `GenerationClient` carry them; the progress and cancel paths are
-  unchanged.
-- A request whose model cannot use an input says so before loading anything (a mask on a
-  model with no inpainting, a reference image on one with no edit conditioning), instead of
-  sd.cpp ignoring it or failing mid-run.
-- Tests: an init image at strength 0 comes back as itself (within the VAE round trip), a
-  mask that is all black leaves the init image untouched, on the fake engine and on a real
-  model when `.cache/models` has one.
-
-The first caller is Jogarei TV's YouTube thumbnails, which today pay Ideogram's reframe
-to widen a game's portrait key art to 16:9 (D:\Git\japode\jogarei,
-site/scripts/tv-thumbnail.mjs).
-
 ### §PB95 FLUX models: two text encoders and shared files
 
 A generation model is a transformer, one text encoder and a VAE: `GenerationModel` in

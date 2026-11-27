@@ -146,6 +146,10 @@ def diffusion(sources: dict) -> list[dict]:
                 "license_url": model["license_url"],
                 "non_commercial": "non-commercial" in model["license"].lower(),
                 "defaults": model["defaults"],
+                # PB94: what a request may give the model besides a prompt. stable-diffusion.cpp
+                # starts from an image and inpaints under a mask with any model; reference images
+                # need edit conditioning (FLUX Kontext, Qwen-Image-Edit), so a model lists them.
+                "inputs": model.get("inputs", ["init", "mask"]),
             }
         )
     return entries

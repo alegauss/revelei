@@ -9,6 +9,7 @@ namespace Revelei.Inference;
 /// <param name="Vae">The VAE's file.</param>
 /// <param name="Defaults">The steps and guidance it was made for.</param>
 /// <param name="Verdict">How it runs here (PB72), or null where the catalog no longer lists it.</param>
+/// <param name="Inputs">PB94: what it takes besides a prompt (init, mask, references); null for <see cref="GenerationModels.DefaultInputs"/>.</param>
 public sealed record GenerationModel(
     string Name,
     string Title,
@@ -17,7 +18,8 @@ public sealed record GenerationModel(
     string TextEncoder,
     string Vae,
     ModelDefaults Defaults,
-    FitVerdict? Verdict);
+    FitVerdict? Verdict,
+    IReadOnlyList<string>? Inputs = null);
 
 /// <summary>
 /// PB80: the generation models the Create screen offers: every downloaded model whose
@@ -29,6 +31,31 @@ public static class GenerationModels
 {
     /// <summary>The defaults for a model the catalog does not describe.</summary>
     public static readonly ModelDefaults Fallback = new(8, 1);
+
+    /// <summary>
+    /// PB94: what a model takes when the catalog does not say: stable-diffusion.cpp starts from an
+    /// image and inpaints under a mask with any model; reference images need edit conditioning.
+    /// </summary>
+    public static readonly IReadOnlyList<string> DefaultInputs = ["init", "mask"];
+
+    /// <summary>PB94: why a model cannot take what a request gives it, or null when it can.</summary>
+    /// <param name="model">The model.</param>
+    /// <param name="init">Whether the request starts from an image.</param>
+    /// <param name="mask">Whether it gives a mask.</param>
+    /// <param name="references">Whether it gives reference images.</param>
+    /// <returns>The refusal, said before anything loads, or null.</returns>
+    public static string? Refusal(GenerationModel model, bool init, bool mask, bool references)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        IReadOnlyList<string> takes = model.Inputs ?? DefaultInputs;
+        string? missing = (init && !takes.Contains("init")) ? "a starting image"
+            : (mask && !takes.Contains("mask")) ? "a mask"
+            : (references && !takes.Contains("references")) ? "reference images"
+            : null;
+        return mask && !init ? "A mask needs a starting image to paint into."
+            : missing is null ? null
+            : $"{model.Title} cannot take {missing}.";
+    }
 
     /// <summary>
     /// The generation model to offer a PC that has none: the first in the catalog that runs well
@@ -84,7 +111,7 @@ public static class GenerationModels
             FitVerdict? verdict = listed?.Quantisations?.GetValueOrDefault(record.Quantisation) is { } quantisation
                 ? HardwareFit.Judge(quantisation, machine, installed: true)
                 : null;
-            found.Add(new GenerationModel(name, FirstUse.NameOf(name), record.Quantisation, paths[0], paths[1], paths[2], listed?.Defaults ?? Fallback, verdict));
+            found.Add(new GenerationModel(name, FirstUse.NameOf(name), record.Quantisation, paths[0], paths[1], paths[2], listed?.Defaults ?? Fallback, verdict, listed?.Inputs));
         }
 
         return found;

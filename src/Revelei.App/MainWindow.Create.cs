@@ -470,6 +470,12 @@ public partial class MainWindow
             throw new GenerationOutOfMemoryException($"{model.Title} does not fit this PC: {refused.Reason}") { Memory = GenerationMemory.System };
         }
 
+        // PB94: an input the model cannot use is said now, not ignored by the engine or failed mid-run.
+        if (GenerationModels.Refusal(model, request.InitImage is not null, request.Mask is not null, request.References is { Count: > 0 }) is { } cannot)
+        {
+            throw new GenerationFailedException(cannot);
+        }
+
         generation ??= new GenerationClient(Path.Combine(AppContext.BaseDirectory, "Revelei.Generation.Host.exe"), Options.EngineArguments!);
         Stopwatch clock = Stopwatch.StartNew();
         (RgbaImage image, GenerationRequest used) = await FittingGeneration.GenerateAsync(generation, request, generationFits, notices, progress, cancellation, preview).ConfigureAwait(true);

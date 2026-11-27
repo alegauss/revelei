@@ -100,6 +100,14 @@ class BuildManifestTests(unittest.TestCase):
         names = [m["name"] for m in bm.catalog(manifest, 1, generation=sources)["models"]]
         self.assertEqual(["tiny-x4", "z-image-turbo", "flux-2-klein-4b", "qwen-image"], names)
 
+    def test_a_generation_model_takes_an_init_image_and_a_mask_unless_it_lists_its_inputs(self):
+        # PB94: reference images only where generation-sources.json says the model edits.
+        sources = json.loads((SCRIPTS / "generation-sources.json").read_text(encoding="utf-8"))
+        entries = bm.diffusion(sources)
+        self.assertTrue(all(e["inputs"] == ["init", "mask"] for e in entries))
+        sources["models"][0]["inputs"] = ["init", "mask", "references"]
+        self.assertEqual(["init", "mask", "references"], bm.diffusion(sources)[0]["inputs"])
+
     def test_a_catalog_sequence_below_1_is_refused(self):
         manifest = bm.build(self.models, self.stage, "https://host", "1")
         with self.assertRaises(bm.ManifestError):
