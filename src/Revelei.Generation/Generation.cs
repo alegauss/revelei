@@ -20,6 +20,8 @@ namespace Revelei.Generation;
 /// <param name="Mask">PB94: with an init image, where it may be painted: white is redrawn, black kept (inpainting).</param>
 /// <param name="Strength">PB94: with an init image, how much of it is redrawn, from 0 (kept) to 1 (all).</param>
 /// <param name="References">PB94: reference images a model with edit conditioning works from (FLUX Kontext, Qwen-Image-Edit).</param>
+/// <param name="ClipL">PB95: a FLUX.1 model's CLIP-L encoder, with <paramref name="T5xxl"/>; its <paramref name="TextEncoder"/> is then empty.</param>
+/// <param name="T5xxl">PB95: a FLUX.1 model's T5-XXL encoder.</param>
 public sealed record GenerationRequest(
     string DiffusionModel,
     string TextEncoder,
@@ -36,7 +38,9 @@ public sealed record GenerationRequest(
     string? InitImage = null,
     string? Mask = null,
     float Strength = 0.75f,
-    IReadOnlyList<string>? References = null);
+    IReadOnlyList<string>? References = null,
+    string? ClipL = null,
+    string? T5xxl = null);
 
 /// <summary>
 /// PB94: an input image as the engine takes it: 8-bit RGB, or one channel for a mask, row by row,

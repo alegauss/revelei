@@ -31,6 +31,8 @@ STAGE = REPO / ".cache" / "publish"
 GENERATION = REPO / "scripts" / "generation-sources.json"
 GIB = 1 << 30
 MANIFEST_SCHEMA = 1
+# PB95: the text encoders a generation model may take, as the app's GenerationModels reads them.
+ENCODER_SETS = (("text-encoder",), ("clip-l", "t5xxl"))
 CATALOG_SCHEMA = 2
 
 
@@ -117,21 +119,25 @@ def diffusion(sources: dict) -> list[dict]:
     Each quantisation is its transformer plus the model's shared text encoder and VAE, every file
     a resolve/<commit>/ URL on the upstream repository with its size and SHA-256. Memory follows
     the PB77 spike: video is the transformer plus the engine's 2 GiB compute reserve, system the
-    text encoder and VAE plus 1 GiB.
+    text encoders and VAE plus 1 GiB.
+
+    PB95: the encoders are named by role. Z-Image and the Qwen family take one LLM
+    (`text-encoder`); the FLUX.1 family takes CLIP-L and T5-XXL (`clip-l`, `t5xxl`). A model lists
+    one set or the other, and every encoder it lists counts toward its RAM.
     """
     entries = []
     for model in sources["models"]:
         shared = model["shared"]
-        missing = {"text-encoder", "vae"} - shared.keys()
-        if missing:
-            raise ManifestError(f"{model['name']}: no {', '.join(sorted(missing))} in generation-sources.json")
+        encoders = next((s for s in ENCODER_SETS if set(s) <= shared.keys()), None)
+        if encoders is None or "vae" not in shared:
+            raise ManifestError(f"{model['name']}: generation-sources.json needs a vae and a text-encoder, or a vae, clip-l and t5xxl")
         quantisations = {}
         for name, transformer in model["quantisations"].items():
-            parts = [("transformer", transformer), ("text-encoder", shared["text-encoder"]), ("vae", shared["vae"])]
+            parts = [("transformer", transformer)] + [(role, shared[role]) for role in encoders] + [("vae", shared["vae"])]
             quantisations[name] = {
                 "memory": {
                     "video_bytes": transformer["bytes"] + 2 * GIB,
-                    "system_bytes": shared["text-encoder"]["bytes"] + shared["vae"]["bytes"] + GIB,
+                    "system_bytes": sum(shared[role]["bytes"] for role in encoders) + shared["vae"]["bytes"] + GIB,
                 },
                 "files": [{"role": role, "file": _upstream(source)} for role, source in parts],
             }

@@ -420,7 +420,11 @@ public partial class MainWindow
                 firstStep = null;
                 GenerationRequest request = new(
                     model.Transformer, model.TextEncoder, model.Vae, prompt, shape.Width, shape.Height, steps, guidance, seed + i, offload,
-                    CreateNegativeRow.Visibility == Visibility.Visible && CreateNegative.Text.Trim() is { Length: > 0 } avoid ? avoid : null);
+                    CreateNegativeRow.Visibility == Visibility.Visible && CreateNegative.Text.Trim() is { Length: > 0 } avoid ? avoid : null)
+                {
+                    ClipL = model.ClipL,
+                    T5xxl = model.T5xxl,
+                };
                 image = await GenerateLoggedAsync(model, request, progress, preview, notices, generating.Token).ConfigureAwait(true);
                 BitmapSource shown = Bitmap(image);
                 CreateImage.Source = shown;

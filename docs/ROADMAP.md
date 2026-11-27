@@ -22,8 +22,8 @@
 
 ## Block J — Generate an image from a prompt
 
-- 🛠 **PB95** (deps: PB79 ✅) **A model has exactly one text encoder, so FLUX (CLIP-L plus T5-XXL), Fill and Kontext included, cannot be listed or run** — FLUX.1 Fill is the local model that extends a picture as well as a paid service, and FLUX runs on an 8 GB card with offload. → §PB95
-- 📋 **PB96** (deps: PB94 ✅, PB95) **No operation widens a picture to another shape, so a portrait key art cannot become a 16:9 thumbnail locally** — Jogarei TV pays Ideogram's reframe for every thumbnail, and an outpaint that keeps the original's pixels does the same job here. → §PB96
+- ⏳ **PB95** (deps: PB79 ✅) **A model has exactly one text encoder, so FLUX (CLIP-L plus T5-XXL), Fill and Kontext included, cannot be listed or run** — FLUX.1 schnell, Fill and Kontext listed in generation-sources.json, pinned, with their licenses and offload verdicts. → §PB95
+- 📋 **PB96** (deps: PB94 ✅, PB95 ⏳) **No operation widens a picture to another shape, so a portrait key art cannot become a 16:9 thumbnail locally** — Jogarei TV pays Ideogram's reframe for every thumbnail, and an outpaint that keeps the original's pixels does the same job here. → §PB96
 - 📋 **PB97** (deps: PB78 ✅) **Generation is reachable only through the window: no CLI lets a script ask for an image and get the file back** — An unattended pipeline needs Revelei the way jogarei's TV uses VoiceStudio: a CLI that runs headless and returns the file. → §PB97
 - 📋 **PB98** (deps: PB82 ✅) **A WebP exported from a generated image loses its prompt and seed, which PNG and JPEG keep** — SkiaSharp writes WebP without metadata, so a person exporting WebP cannot make the image again or send its settings back to Create. → §PB98
 - 📋 **PB99** (deps: PB83 ✅) **On an NVIDIA card generation runs on the bundled Vulkan engine, 12 times slower at 1024 px than CUDA** — The CUDA build is 914 MB, too large for every installer, so it has to arrive as a download offered only where an NVIDIA GPU can use it. → §PB99
@@ -49,6 +49,13 @@
   safety classifier runs over each generated image and blurs a flagged one instead of
   showing it; the Store listing and About say what the prompt check and the classifier
   catch and miss.
+
+## Done when — PB95
+
+- **FLUX.1 schnell, Fill and Kontext are in the catalog with their licenses**
+  generation-sources.json pins each to a commit with size and SHA-256; dev, Fill and
+  Kontext carry non_commercial, schnell Apache-2.0, and an 8 GB card's verdict says it
+  runs only with offload.
 
 ## Non-goals
 

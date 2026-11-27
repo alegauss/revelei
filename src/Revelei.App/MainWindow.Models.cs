@@ -148,7 +148,11 @@ public partial class MainWindow
         {
             await GenerateLoggedAsync(
                 model,
-                Revelei.Generation.SpeedTest.Request(model.Transformer, model.TextEncoder, model.Vae, model.Defaults.Steps, model.Defaults.Guidance, model.Verdict?.Fit == Fit.RunsSlower),
+                Revelei.Generation.SpeedTest.Request(model.Transformer, model.TextEncoder, model.Vae, model.Defaults.Steps, model.Defaults.Guidance, model.Verdict?.Fit == Fit.RunsSlower) with
+                {
+                    ClipL = model.ClipL,
+                    T5xxl = model.T5xxl,
+                },
                 progress,
                 null,
                 new Progress<string>(notice => row?.ShowProgress(notice)),

@@ -30,7 +30,7 @@ internal sealed class NativeEngine : IEngine
     private ProgressCallback? callback;
     private PreviewCallback? previewing;
     private nint context;
-    private (string, string, string, bool)? loaded;
+    private (string, string, string, bool, string?, string?)? loaded;
     private volatile bool cancelled;
 
     public NativeEngine(string folder)
@@ -152,7 +152,7 @@ internal sealed class NativeEngine : IEngine
 
     private void Load(GenerationRequest request)
     {
-        (string, string, string, bool) wanted = (request.DiffusionModel, request.TextEncoder, request.Vae, request.Offload);
+        (string, string, string, bool, string?, string?) wanted = (request.DiffusionModel, request.TextEncoder, request.Vae, request.Offload, request.ClipL, request.T5xxl);
         if (context != 0 && loaded == wanted)
         {
             return;
@@ -162,7 +162,22 @@ internal sealed class NativeEngine : IEngine
         SdCtxParams parameters = default;
         Native.sd_ctx_params_init(ref parameters);
         parameters.DiffusionModelPath = Utf8(request.DiffusionModel);
-        parameters.LlmPath = Utf8(request.TextEncoder);
+        // PB95: one LLM encoder (Z-Image, Qwen), or FLUX.1's CLIP-L and T5-XXL, each at its own path.
+        if (request.TextEncoder.Length > 0)
+        {
+            parameters.LlmPath = Utf8(request.TextEncoder);
+        }
+
+        if (request.ClipL is { } clipL)
+        {
+            parameters.ClipLPath = Utf8(clipL);
+        }
+
+        if (request.T5xxl is { } t5xxl)
+        {
+            parameters.T5xxlPath = Utf8(t5xxl);
+        }
+
         parameters.VaePath = Utf8(request.Vae);
         if (request.Offload)
         {

@@ -88,6 +88,27 @@ class BuildManifestTests(unittest.TestCase):
         self.assertEqual(11852773920 + (2 << 30), qwen["memory"]["video_bytes"])
         self.assertEqual(4683072512 + 253806246 + (1 << 30), qwen["memory"]["system_bytes"])
 
+    def test_a_flux_model_lists_clip_l_and_t5xxl_and_counts_both_in_its_ram(self):
+        # PB95: FLUX.1 takes two encoders, named by role.
+        sha = "a" * 64
+        commit = "b" * 40
+
+        def pinned(path: str, size: int) -> dict:
+            return {"repo": "owner/flux", "commit": commit, "path": path, "bytes": size, "sha256": sha}
+
+        sources = {"models": [{
+            "name": "flux-1-schnell", "version": "1", "task": "text-to-image", "license": "Apache-2.0",
+            "license_url": "https://host", "defaults": {"steps": 4, "guidance": 1.0},
+            "shared": {"clip-l": pinned("clip_l.safetensors", 100), "t5xxl": pinned("t5xxl.gguf", 200), "vae": pinned("ae.safetensors", 50)},
+            "quantisations": {"q4_0": pinned("flux1-schnell-q4_0.gguf", 1000)},
+        }]}
+        entry = bm.diffusion(sources)[0]["quantisations"]["q4_0"]
+        self.assertEqual(["transformer", "clip-l", "t5xxl", "vae"], [f["role"] for f in entry["files"]])
+        self.assertEqual(100 + 200 + 50 + (1 << 30), entry["memory"]["system_bytes"])
+        del sources["models"][0]["shared"]["t5xxl"]
+        with self.assertRaises(bm.ManifestError):
+            bm.diffusion(sources)
+
     def test_a_generation_file_not_pinned_to_a_commit_is_refused(self):
         sources = json.loads((SCRIPTS / "generation-sources.json").read_text(encoding="utf-8"))
         sources["models"][0]["quantisations"]["q4_k"]["commit"] = "main"

@@ -10,6 +10,8 @@ namespace Revelei.Inference;
 /// <param name="Defaults">The steps and guidance it was made for.</param>
 /// <param name="Verdict">How it runs here (PB72), or null where the catalog no longer lists it.</param>
 /// <param name="Inputs">PB94: what it takes besides a prompt (init, mask, references); null for <see cref="GenerationModels.DefaultInputs"/>.</param>
+/// <param name="ClipL">PB95: the CLIP-L encoder of a FLUX.1 model, whose <paramref name="TextEncoder"/> is then empty.</param>
+/// <param name="T5xxl">PB95: the T5-XXL encoder of a FLUX.1 model.</param>
 public sealed record GenerationModel(
     string Name,
     string Title,
@@ -19,7 +21,9 @@ public sealed record GenerationModel(
     string Vae,
     ModelDefaults Defaults,
     FitVerdict? Verdict,
-    IReadOnlyList<string>? Inputs = null);
+    IReadOnlyList<string>? Inputs = null,
+    string? ClipL = null,
+    string? T5xxl = null);
 
 /// <summary>
 /// PB80: the generation models the Create screen offers: every downloaded model whose
@@ -37,6 +41,9 @@ public static class GenerationModels
     /// image and inpaints under a mask with any model; reference images need edit conditioning.
     /// </summary>
     public static readonly IReadOnlyList<string> DefaultInputs = ["init", "mask"];
+
+    // PB95: the file roles an installed.json may name that this build knows how to load.
+    private static readonly HashSet<string> KnownRoles = ["transformer", "text-encoder", "clip-l", "t5xxl", "vae", "meta.json"];
 
     /// <summary>PB94: why a model cannot take what a request gives it, or null when it can.</summary>
     /// <param name="model">The model.</param>
@@ -92,15 +99,25 @@ public static class GenerationModels
         List<GenerationModel> found = [];
         foreach (string folder in Directory.EnumerateDirectories(root).Order(StringComparer.Ordinal))
         {
+            // PB95: one LLM encoder, or FLUX.1's CLIP-L and T5-XXL; a role this build does not know
+            // means a newer Revelei is needed, so the model is not offered rather than run without it.
             if (InstalledRecord.Read(folder) is not { } record
+                || record.Files.Keys.Any(role => !KnownRoles.Contains(role))
                 || !record.Files.TryGetValue("transformer", out string? transformer)
-                || !record.Files.TryGetValue("text-encoder", out string? encoder)
                 || !record.Files.TryGetValue("vae", out string? vae))
             {
                 continue;
             }
 
-            string[] paths = [Path.Combine(shared, transformer), Path.Combine(shared, encoder), Path.Combine(shared, vae)];
+            string? encoder = record.Files.GetValueOrDefault("text-encoder");
+            string? clipL = record.Files.GetValueOrDefault("clip-l");
+            string? t5xxl = record.Files.GetValueOrDefault("t5xxl");
+            if (encoder is null && (clipL is null || t5xxl is null))
+            {
+                continue;
+            }
+
+            string[] paths = [.. new[] { transformer, vae, encoder, clipL, t5xxl }.OfType<string>().Select(f => Path.Combine(shared, f))];
             if (!paths.All(File.Exists))
             {
                 continue; // A file went missing, or a removal is under way: offering it would fail at load.
@@ -111,7 +128,11 @@ public static class GenerationModels
             FitVerdict? verdict = listed?.Quantisations?.GetValueOrDefault(record.Quantisation) is { } quantisation
                 ? HardwareFit.Judge(quantisation, machine, installed: true)
                 : null;
-            found.Add(new GenerationModel(name, FirstUse.NameOf(name), record.Quantisation, paths[0], paths[1], paths[2], listed?.Defaults ?? Fallback, verdict, listed?.Inputs));
+            found.Add(new GenerationModel(
+                name, FirstUse.NameOf(name), record.Quantisation, Path.Combine(shared, transformer),
+                encoder is null ? string.Empty : Path.Combine(shared, encoder), Path.Combine(shared, vae),
+                listed?.Defaults ?? Fallback, verdict, listed?.Inputs,
+                clipL is null ? null : Path.Combine(shared, clipL), t5xxl is null ? null : Path.Combine(shared, t5xxl)));
         }
 
         return found;
