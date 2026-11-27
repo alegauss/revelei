@@ -80,6 +80,8 @@ internal sealed record Options
     {
         "fake" => ["--fake"],
         { } folder => ["--engine", folder],
+        // PB99: the CUDA engine the app downloaded, before the bundled one.
+        null when File.Exists(Path.Combine(ModelsFolder, "engine-cuda12", "stable-diffusion.dll")) => ["--engine", Path.Combine(ModelsFolder, "engine-cuda12")],
         null when File.Exists(Path.Combine(BundledEngine, "stable-diffusion.dll")) => ["--engine", BundledEngine],
         _ => null,
     };

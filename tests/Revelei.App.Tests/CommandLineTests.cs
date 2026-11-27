@@ -51,6 +51,25 @@ public sealed class CommandLineTests
     }
 
     [Fact]
+    public void ADownloadedCudaEngineIsPreferredUnlessEngineNamesOne()
+    {
+        // PB99: the Models panel's engine-cuda12, 12 times faster on NVIDIA, before the bundled Vulkan one.
+        string models = Path.Combine(Path.GetTempPath(), "pb99-models-" + Guid.NewGuid().ToString("N"));
+        string cuda = Path.Combine(models, AppOptions.CudaEngine);
+        Directory.CreateDirectory(cuda);
+        File.WriteAllText(Path.Combine(cuda, "stable-diffusion.dll"), "x");
+        try
+        {
+            Assert.Equal(["--engine", cuda], new AppOptions(Models: models).EngineArguments);
+            Assert.Equal(["--fake"], new AppOptions(Models: models, Engine: "fake").EngineArguments);
+        }
+        finally
+        {
+            Directory.Delete(models, recursive: true);
+        }
+    }
+
+    [Fact]
     public void GeneratedNamesTheFolderCreateSavesToOverTheChosenOne()
     {
         // PB82: Pictures\Revelei Generated, unless the person chose another or --generated names one.

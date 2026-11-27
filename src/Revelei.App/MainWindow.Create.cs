@@ -480,9 +480,26 @@ public partial class MainWindow
             throw new GenerationFailedException(cannot);
         }
 
-        generation ??= new GenerationClient(Path.Combine(AppContext.BaseDirectory, "Revelei.Generation.Host.exe"), Options.EngineArguments!);
+        generation ??= new GenerationClient(Path.Combine(AppContext.BaseDirectory, "Revelei.Generation.Host.exe"), EngineArguments!);
         Stopwatch clock = Stopwatch.StartNew();
-        (RgbaImage image, GenerationRequest used) = await FittingGeneration.GenerateAsync(generation, request, generationFits, notices, progress, cancellation, preview).ConfigureAwait(true);
+        RgbaImage image;
+        GenerationRequest used;
+        try
+        {
+            (image, used) = await FittingGeneration.GenerateAsync(generation, request, generationFits, notices, progress, cancellation, preview).ConfigureAwait(true);
+        }
+        catch (GenerationFailedException stopped) when (stopped.Message.StartsWith("The generation engine stopped", StringComparison.Ordinal)
+            && bundledEngine is null && AppOptions.BundledEngineArguments is { } bundled && !EngineArguments!.SequenceEqual(bundled))
+        {
+            // PB99: a downloaded engine that does not load (a driver too old for CUDA 12, say)
+            // gives way to the one installed with Revelei for the rest of the session.
+            bundledEngine = bundled;
+            await generation.DisposeAsync().ConfigureAwait(true);
+            notices.Report("The downloaded engine did not start, so Revelei generates with the engine it was installed with.");
+            generation = new GenerationClient(Path.Combine(AppContext.BaseDirectory, "Revelei.Generation.Host.exe"), bundled);
+            (image, used) = await FittingGeneration.GenerateAsync(generation, request, generationFits, notices, progress, cancellation, preview).ConfigureAwait(true);
+        }
+
         log.Append(new OperationRecord(
             DateTimeOffset.Now, "generate", model.Name, model.Quantisation, EngineLabel, null,
             used.Width, used.Height, 0, used.Steps, Fallbacks(used), clock.Elapsed.TotalMilliseconds, "ok"));
@@ -494,10 +511,15 @@ public partial class MainWindow
     private static string[] Fallbacks(GenerationRequest used) =>
         [.. new[] { used.Offload ? "model in RAM" : null, used.VaeTiling ? "VAE tiling" : null }.OfType<string>()];
 
-    // What ran it, as the Models card names it: the engine folder's own name (cuda, vulkan, engine).
+    // PB99: the bundled engine once a downloaded one failed to start this session, else the options'.
+    private IReadOnlyList<string>? bundledEngine;
+
+    private IReadOnlyList<string>? EngineArguments => bundledEngine ?? Options.EngineArguments;
+
+    // What ran it, as the Models card names it: the engine folder's own name (engine-cuda12, engine).
     private string EngineLabel => Options.Engine == "fake"
         ? "the stand-in engine"
-        : Path.GetFileName(Path.TrimEndingDirectorySeparator(Options.EngineArguments![1]));
+        : Path.GetFileName(Path.TrimEndingDirectorySeparator(EngineArguments![1]));
 
     // Ten minutes with nothing generated end the host, so a loaded 12 GB model does not stay in memory.
     private void StartCreateIdle()

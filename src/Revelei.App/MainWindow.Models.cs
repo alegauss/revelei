@@ -221,7 +221,11 @@ public partial class MainWindow
         {
             Progress<DownloadProgress> progress = new(p => shownCards.GetValueOrDefault(item.Model)?.ShowProgress(DownloadText.Line(p)));
             ManifestModel model = Manifest.Model(item.Model) ?? throw new InvalidDataException($"The catalog no longer lists {item.Model}.");
-            if (model.Kind == ModelKind.Diffusion)
+            if (model.Kind == ModelKind.Engine)
+            {
+                await ModelDownloads.DownloadEngineAsync(Http, Manifest, Options.ModelsFolder, item.Model, item.Quantisation, progress, token).ConfigureAwait(true);
+            }
+            else if (model.Kind == ModelKind.Diffusion)
             {
                 await ModelDownloads.DownloadPartsAsync(Http, Manifest, Options.ModelsFolder, item.Model, item.Quantisation, progress, token).ConfigureAwait(true);
             }

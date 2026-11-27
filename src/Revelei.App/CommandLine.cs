@@ -69,9 +69,17 @@ public sealed record AppOptions(
     {
         "fake" => ["--fake"],
         { } folder => ["--engine", folder],
-        null when File.Exists(Path.Combine(BundledEngine, "stable-diffusion.dll")) => ["--engine", BundledEngine],
-        _ => null,
+        // PB99: the CUDA engine the Models panel downloaded, 12 times faster on NVIDIA, before the bundled one.
+        null when File.Exists(Path.Combine(ModelsFolder, CudaEngine, "stable-diffusion.dll")) => ["--engine", Path.Combine(ModelsFolder, CudaEngine)],
+        _ => BundledEngineArguments,
     };
+
+    /// <summary>PB99: the downloaded engine's folder name under the models folder.</summary>
+    public const string CudaEngine = "engine-cuda12";
+
+    /// <summary>PB99: the engine installed beside the app, which Create falls back to when a downloaded one does not load.</summary>
+    public static IReadOnlyList<string>? BundledEngineArguments =>
+        File.Exists(Path.Combine(BundledEngine, "stable-diffusion.dll")) ? ["--engine", BundledEngine] : null;
 }
 
 /// <summary>A parse: the options, or why the command line was refused.</summary>

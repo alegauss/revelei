@@ -22,7 +22,7 @@
 
 ## Block J — Generate an image from a prompt
 
-- 📋 **PB99** (deps: PB83 ✅) **On an NVIDIA card generation runs on the bundled Vulkan engine, 12 times slower at 1024 px than CUDA** — The CUDA build is 914 MB, too large for every installer, so it has to arrive as a download offered only where an NVIDIA GPU can use it. → §PB99
+- ⏳ **PB99** (deps: PB83 ✅) **On an NVIDIA card generation runs on the bundled Vulkan engine, 12 times slower at 1024 px than CUDA** — The engine-cuda12 entry in the catalog and its card, offered only when an NVIDIA GPU is found. → §PB99
 
 ## Done when — PB90
 
@@ -58,6 +58,12 @@
 - **Extend widens an open image with a fill model from the editor** The editor offers
   Extend with an aspect and anchor on an open image; it runs Reframe with an installed
   fill model and adds the result to the history, with the seed shown.
+
+## Done when — PB99
+
+- **An NVIDIA PC is offered the CUDA engine in the Models panel** The catalog lists
+  engine-cuda12 with the pinned release's two archives; its card shows only with a
+  0x10DE adapter, with the spike's gain, and other PCs never see it.
 
 ## Non-goals
 

@@ -499,6 +499,79 @@ public static class ModelDownloads
     }
 
     /// <summary>
+    /// PB99: fetches an engine (<see cref="ModelKind.Engine"/>): its archives, each verified by size
+    /// and SHA-256 like any weights, then their DLLs unpacked into the model's own folder, which
+    /// <c>EngineArguments</c> loads from. Nothing is unpacked from an archive that failed its check,
+    /// and the archives are deleted once unpacked. A Store build never reaches here (PB92).
+    /// </summary>
+    /// <param name="http">The client.</param>
+    /// <param name="catalog">The catalog.</param>
+    /// <param name="root">The folder downloads go to.</param>
+    /// <param name="model">The engine's name, e.g. engine-cuda12.</param>
+    /// <param name="quantisation">Which of its builds.</param>
+    /// <param name="progress">Told as <see cref="DownloadAsync"/> tells it.</param>
+    /// <param name="cancellation">Cancels between chunks; .part files stay and resume.</param>
+    /// <param name="retryDelay">The first pause before a retry.</param>
+    /// <returns>How many archives were fetched and how many were already there.</returns>
+    /// <exception cref="InvalidOperationException">The catalog does not list it as an engine.</exception>
+    public static async Task<DownloadResult> DownloadEngineAsync(
+        HttpClient http,
+        ModelManifest catalog,
+        string root,
+        string model,
+        string quantisation,
+        IProgress<DownloadProgress>? progress,
+        CancellationToken cancellation,
+        TimeSpan? retryDelay = null)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(catalog);
+        ManifestModel listed = catalog.Model(model) is { Kind: ModelKind.Engine } engine ? engine : throw new InvalidOperationException($"The catalog lists no engine {model}.");
+        ManifestQuantisation chosen = listed.Quantisations?.GetValueOrDefault(quantisation) ?? throw new InvalidOperationException($"The catalog lists no {quantisation} of {model}.");
+        string folder = Path.Combine(root, model);
+        string archives = Path.Combine(folder, ".archives");
+        long total = chosen.Files.Sum(p => p.File.Bytes);
+        EnsureFree(root, total * 3); // the archives, then what they unpack to, which is larger
+        long done = 0;
+        int fetched = 0, present = 0;
+        Speed speed = new();
+        List<string> paths = [];
+        foreach (ManifestPart part in chosen.Files)
+        {
+            string path = Path.Combine(archives, part.File.Sha256 + ".zip");
+            if (Valid(path, part.File))
+            {
+                present++;
+            }
+            else
+            {
+                await FetchVerifiedAsync(http, part.File, path, $"{model}/{part.Role}", done, total, speed, progress, cancellation, retryDelay).ConfigureAwait(false);
+                fetched++;
+            }
+
+            paths.Add(path);
+            done += part.File.Bytes;
+            progress?.Report(new DownloadProgress($"{model}/{part.Role}", done, total));
+        }
+
+        foreach (string path in paths)
+        {
+            System.IO.Compression.ZipArchive zip = await System.IO.Compression.ZipFile.OpenReadAsync(path, cancellation).ConfigureAwait(false);
+            await using (zip.ConfigureAwait(false))
+            {
+                foreach (System.IO.Compression.ZipArchiveEntry entry in zip.Entries.Where(e => e.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
+                {
+                    await System.IO.Compression.ZipFileExtensions.ExtractToFileAsync(entry, Path.Combine(folder, entry.Name), overwrite: true, cancellation).ConfigureAwait(false);
+                }
+            }
+        }
+
+        Directory.Delete(archives, recursive: true);
+        new InstalledRecord(ModelUpdates.VersionOf(listed), quantisation, DateTimeOffset.Now, chosen.Files.ToDictionary(p => p.Role, p => p.File.Sha256, StringComparer.Ordinal)).Write(folder);
+        return new DownloadResult(fetched, present);
+    }
+
+    /// <summary>
     /// Deletes these shared files where no model's installed.json names them any more. Only the
     /// ones named, never a sweep: another queued download's .part in the same folder must stay.
     /// </summary>
