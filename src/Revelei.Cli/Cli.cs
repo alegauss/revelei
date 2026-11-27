@@ -38,7 +38,7 @@ internal static class Cli
                            [--strength <0..1>] [and generate's options]
           revelei-cli reframe --image <file> --aspect <W>:<H> --out <file.png> [--anchor centre|left|right|top|bottom]
                               [--prompt <text>] [--no-caption] [--seam-band <0.01..0.5>] [--seam-init mirror|noise|clamp]
-                              [--seam-match on|off] [--seam-blend membrane|feather] [--harmonise <0.05..0.6>]
+                              [--seam-match on|off] [--seam-blend membrane|feather] [--harmonise <0.05..0.6>] [--via fill|edit]
                               [and generate's options]
           revelei-cli models [--available] [--models <folder>] [--manifest <file>] [--json]
           revelei-cli models download <name> [--quantisation <q>] [--models <folder>] [--manifest <file>] [--json]
@@ -360,12 +360,14 @@ internal static class Cli
         }
 
         bool edits = verb == "edit", reframes = verb == "reframe";
-        if (reframes && GenerationModels.ReframeRefusal(model, options.Prompt, options.NoCaption) is { } blind)
+        // PB110: through an edit model the prompt is built when none is given, so only outpainting is refused blind.
+        bool viaEdit = reframes && options.Seam.Via == ReframeVia.Edit;
+        if (reframes && !viaEdit && GenerationModels.ReframeRefusal(model, options.Prompt, options.NoCaption) is { } blind)
         {
             return await RefuseAsync(stderr, blind).ConfigureAwait(false);
         }
 
-        if (GenerationModels.Refusal(model, init: edits || reframes, mask: (edits && options.Mask is not null) || reframes, references: edits && options.References.Count > 0) is { } cannot)
+        if (GenerationModels.Refusal(model, init: edits || reframes, mask: (edits && options.Mask is not null) || reframes, references: (edits && options.References.Count > 0) || viaEdit) is { } cannot)
         {
             return await RefuseAsync(stderr, cannot).ConfigureAwait(false);
         }

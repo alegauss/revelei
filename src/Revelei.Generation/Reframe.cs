@@ -15,6 +15,19 @@ public enum ReframeAnchor
     End,
 }
 
+/// <summary>PB110: which kind of model widens the picture.</summary>
+public enum ReframeVia
+{
+    /// <summary>Outpainting: the padded canvas and a mask, for a fill model or any that inpaints.</summary>
+    Fill,
+
+    /// <summary>
+    /// An edit model (FLUX.2 klein, Kontext): the padded canvas, the original as a reference image to
+    /// keep its style and subjects, and a prompt asking for the wider frame.
+    /// </summary>
+    Edit,
+}
+
 /// <summary>PB108: what the new area starts from before the model paints it.</summary>
 public enum ReframeInit
 {
@@ -58,7 +71,8 @@ public enum ReframeBlend
 /// sharpness; the original is pasted back outside the band afterwards. Null makes one pass; the
 /// second costs about the first's time again. Off until the reframe benchmark (PB113) picks a strength.
 /// </param>
-public sealed record ReframeOptions(double Band = 0.12, bool Smooth = true, ReframeInit Init = ReframeInit.Mirror, bool MatchColour = true, ReframeBlend Blend = ReframeBlend.Membrane, double? Harmonise = null)
+/// <param name="Via">PB110: outpaint with a fill model, or redraw the frame with an edit model and the original as a reference.</param>
+public sealed record ReframeOptions(double Band = 0.12, bool Smooth = true, ReframeInit Init = ReframeInit.Mirror, bool MatchColour = true, ReframeBlend Blend = ReframeBlend.Membrane, double? Harmonise = null, ReframeVia Via = ReframeVia.Fill)
 {
     /// <summary>The lowest harmonising strength worth a pass.</summary>
     public const double HarmoniseMin = 0.05;
@@ -81,7 +95,8 @@ public sealed record ReframeOptions(double Band = 0.12, bool Smooth = true, Refr
 /// <param name="ModelHeight">The rows the model generates.</param>
 /// <param name="Band">How far inside the original's edge the model may repaint, feathered, so the seam is redrawn.</param>
 /// <param name="Options">PB108: how the seam is made; null for <see cref="ReframeOptions.Default"/>.</param>
-public sealed record ReframePlan(int Width, int Height, PixelRect Original, int ModelWidth, int ModelHeight, int Band, ReframeOptions? Options = null)
+/// <param name="Aspect">PB110: the aspect asked for, e.g. (16, 9), which the frame's rounded size only approximates.</param>
+public sealed record ReframePlan(int Width, int Height, PixelRect Original, int ModelWidth, int ModelHeight, int Band, ReframeOptions? Options = null, (int Width, int Height)? Aspect = null)
 {
     /// <summary>The options in force.</summary>
     public ReframeOptions Choices => Options ?? ReframeOptions.Default;
@@ -137,7 +152,7 @@ public static class Reframe
         int modelWidth = Math.Max(64, (int)Math.Round(frameWidth * scale / 16) * 16);
         int modelHeight = Math.Max(64, (int)Math.Round(frameHeight * scale / 16) * 16);
         int band = Math.Max(8, (int)Math.Round(Math.Min(width, height) * options.Band));
-        return new ReframePlan(frameWidth, frameHeight, new PixelRect(x, y, width, height), modelWidth, modelHeight, band, options);
+        return new ReframePlan(frameWidth, frameHeight, new PixelRect(x, y, width, height), modelWidth, modelHeight, band, options, (aspectWidth, aspectHeight));
     }
 
     /// <summary>The canvas the model starts from: the original in place and the new area filled as the plan's options say, at the model's size.</summary>
@@ -366,6 +381,18 @@ public static class Reframe
             ImageEncoder.Save(Init(original, plan), init, new EncodeOptions(ImageFormat.Png));
             ImageEncoder.Save(Mask(plan), mask, new EncodeOptions(ImageFormat.Png));
             GenerationRequest request = model with { Width = plan.ModelWidth, Height = plan.ModelHeight, InitImage = init, Mask = mask, Strength = 1 };
+            if (plan.Choices.Via == ReframeVia.Edit)
+            {
+                // PB110: the original as the reference the edit model keeps; its pixels still come back below.
+                string reference = Path.Combine(folder, "reference.png");
+                ImageEncoder.Save(original, reference, new EncodeOptions(ImageFormat.Png));
+                request = request with
+                {
+                    References = [reference],
+                    Prompt = string.IsNullOrWhiteSpace(model.Prompt) ? EditPrompt(plan) : model.Prompt,
+                };
+            }
+
             RgbaImage generated = await client.GenerateAsync(request, null, cancellation).ConfigureAwait(false);
             RgbaImage composed = Compose(original, generated, plan);
             if (plan.Choices.Harmonise is not { } strength)
@@ -384,6 +411,24 @@ public static class Reframe
         {
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    /// <summary>PB110: what an edit model is asked when no prompt is given: the frame, the style, and which way to continue.</summary>
+    /// <param name="plan">The plan.</param>
+    /// <returns>The prompt.</returns>
+    public static string EditPrompt(ReframePlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        (int w, int h) = plan.Aspect ?? (plan.Width, plan.Height);
+        int divisor = Gcd(w, h);
+        bool sideways = plan.Width - plan.Original.Width >= plan.Height - plan.Original.Height;
+        PixelRect o = plan.Original;
+        string toward = sideways
+            ? (o.X > 0, o.X + o.Width < plan.Width) switch { (true, true) => "to the left and right", (true, false) => "to the left", _ => "to the right" }
+            : (o.Y > 0, o.Y + o.Height < plan.Height) switch { (true, true) => "above and below", (true, false) => "above", _ => "below" };
+        return $"Extend this image to a {w / divisor}:{h / divisor} frame in exactly the same style, palette and light, continuing the scene {toward}. Keep the original unchanged. No text, no letters.";
+
+        static int Gcd(int a, int b) => b == 0 ? a : Gcd(b, a % b);
     }
 
     // 1 over the new area, 0 deep inside the original, and rising to 1 across the band at its edge.

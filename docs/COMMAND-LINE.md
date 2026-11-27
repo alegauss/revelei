@@ -41,7 +41,7 @@ revelei-cli edit --image <file> --prompt <text> --out <file.png> [--mask <file>]
 revelei-cli reframe --image <file> --aspect <W>:<H> --out <file.png> [--anchor centre|left|right|top|bottom]
                     [--prompt <text>] [--no-caption] [--seam-band <0.01..0.5>] [--seam-init mirror|noise|clamp]
                     [--seam-match on|off] [--seam-blend membrane|feather] [--harmonise <0.05..0.6>]
-                    [and generate's options]
+                    [--via fill|edit] [and generate's options]
 revelei-cli models [--available] [--models <folder>] [--manifest <file>] [--json]
 revelei-cli models download <name> [--quantisation <q>] [--models <folder>] [--manifest <file>] [--json]
 revelei-cli models token [--clear]
@@ -70,7 +70,10 @@ default) carries any difference in tone at the seam out into the margins and fad
 `feather` only cross-fades the band. `--harmonise <strength>` adds a second, light pass over the
 whole widened picture (0.2 to 0.35 is a good start), so the margins take the original's light,
 grain and sharpness; it takes about as long again as the first pass, and `--json` reports
-`"passes":2`. Outside the band, every pixel of the original comes back unchanged whatever these
+`"passes":2`. `--via edit` reframes through an edit model such as FLUX.2 klein instead of
+outpainting: the model gets the original as a reference image, to keep its style and subjects, and
+without `--prompt` is asked to extend it to the new frame in the same style; a model that cannot
+take a reference image is refused before anything loads. Outside the band, every pixel of the original comes back unchanged whatever these
 say.
 
 `generate` writes the image to `--out` (PNG, JPG or WebP by extension, with the prompt and seed in

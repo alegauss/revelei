@@ -69,6 +69,7 @@ public sealed class CliTests : IDisposable
     [InlineData("reframe", "--seam-match", "maybe")]
     [InlineData("reframe", "--seam-blend", "7")]
     [InlineData("reframe", "--harmonise", "0.9")]
+    [InlineData("reframe", "--via", "kontext")]
     public async Task ARequestThatDoesNotReadIsRefusedWithTwo(params string[] args) => Assert.Equal(2, (await Run(args)).Code);
 
     [Fact]
@@ -116,6 +117,18 @@ public sealed class CliTests : IDisposable
         Assert.Equal(0, code);
         using JsonDocument answer = JsonDocument.Parse(stdout);
         Assert.Equal((171, 96), (answer.RootElement.GetProperty("width").GetInt32(), answer.RootElement.GetProperty("height").GetInt32()));
+    }
+
+    [Fact]
+    public async Task ReframeViaEditIsRefusedOnAModelThatTakesNoReferenceBeforeAnythingRuns()
+    {
+        // PB110: the original goes as a reference image, which the stand-in model does not take.
+        string image = Solid("portrait.png", 64, 96);
+
+        (int code, _, string stderr) = await Run("reframe", "--image", image, "--aspect", "16:9", "--via", "edit", "--out", Path.Combine(root, "x.png"), "--models", Models, "--engine", "fake");
+
+        Assert.Equal(2, code);
+        Assert.Contains("cannot take reference images", stderr, StringComparison.Ordinal);
     }
 
     [Fact]

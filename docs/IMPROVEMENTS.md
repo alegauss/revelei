@@ -310,28 +310,6 @@ What it takes:
 With the hand-written prompt the same two reframes kept the style; the seam is the next
 task's.
 
-### §PB110 Reframe through an edit model with a reference
-
-A fill model (§PB106) is one way to outpaint; an edit model that takes a reference image
-is another. FLUX.2 klein 4B is already in `generation-sources.json`, Apache-2.0 and
-small (about 5.3 GB with its encoder), and edit models are trained to keep a reference's
-style and subjects while changing the frame. FLUX.1 Kontext does the same under the
-FLUX.1 [dev] license. Reframe only drives the init-and-mask path, so neither can be
-tried for it.
-
-What it takes:
-
-- `reframe --via edit`: the padded canvas as the init, the original as `--reference`, and a
-  prompt such as "extend this image to a 16:9 frame, same style, continue the scene to the
-  left and right", built from the caption (§PB107) when there is one.
-- The original pasted back outside the band afterwards, as `Compose` does now, so an edit
-  model that reinterprets the art in the middle still leaves the source pixels intact.
-- The `references` input PB94 already defines (`GenerationModels.Refusal`), so the CLI
-  refuses `--via edit` on a model that cannot take one before anything loads; no new input.
-- FLUX.2 klein's `inputs` written out, since `build-manifest.py` defaults every model to
-  init and mask, and checked against what the pinned engine accepts;
-  Kontext added to the catalog if the reframe benchmark that closes this block shows it is worth its size.
-
 ### §PB111 Upscale the generated result
 
 Ideogram returned Jogarei's channel backgrounds at 2560x1440 and its reframes at
@@ -397,7 +375,7 @@ What it takes:
 - A seam score per result: the gradient discontinuity along the band compared with the
   same measure inside the original, plus time, peak video memory and device.
 - An HTML report with every result side by side and the inputs, the prompt and the command
-  line for each, so a person can confirm what the score says.
+  line for each, so a person can confirm what the score says; its first run also confirms that the pinned engine takes FLUX.2 klein's reference image (PB110 listed it untried).
 - The defaults for `reframe` chosen from it, and the table in the README, as the FP16
   versus FP32 table was.
 

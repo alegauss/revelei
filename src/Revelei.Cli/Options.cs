@@ -9,7 +9,7 @@ internal sealed record Options
     [
         "--prompt", "--out", "--model", "--seed", "--steps", "--guidance", "--size", "--negative", "--models", "--engine",
         "--image", "--mask", "--reference", "--strength", "--aspect", "--anchor", "--quantisation", "--manifest",
-        "--seam-band", "--seam-init", "--seam-match", "--seam-blend", "--harmonise",
+        "--seam-band", "--seam-init", "--seam-match", "--seam-blend", "--harmonise", "--via",
     ];
 
     /// <summary>PB108: reframe: how the seam is made, each choice comparable by the reframe benchmark.</summary>
@@ -161,6 +161,12 @@ internal sealed record Options
                 "--harmonise" => double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double harmonise)
                     && harmonise is >= Revelei.Generation.ReframeOptions.HarmoniseMin and <= Revelei.Generation.ReframeOptions.HarmoniseMax
                     ? read with { Seam = read.Seam with { Harmonise = harmonise } } : null,
+                "--via" => value switch
+                {
+                    "fill" => read with { Seam = read.Seam with { Via = Revelei.Generation.ReframeVia.Fill } },
+                    "edit" => read with { Seam = read.Seam with { Via = Revelei.Generation.ReframeVia.Edit } },
+                    _ => null,
+                },
                 "--seam-match" => value switch
                 {
                     "on" => read with { Seam = read.Seam with { MatchColour = true } },

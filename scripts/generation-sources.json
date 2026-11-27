@@ -24,6 +24,7 @@
       "license": "Apache-2.0",
       "license_url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
       "defaults": { "steps": 4, "guidance": 1.0 },
+      "inputs": ["init", "mask", "references"],
       "shared": {
         "text-encoder": { "repo": "unsloth/Qwen3-4B-GGUF", "commit": "22c9fc8a8c7700b76a1789366280a6a5a1ad1120", "path": "Qwen3-4B-Q4_K_M.gguf", "bytes": 2497281312, "sha256": "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a" },
         "vae": { "repo": "Comfy-Org/Flux-2-Klein-4B", "commit": "5b3abca5c0dc1ecd4eaf3340868d09063fc1c965", "path": "split_files/vae/flux2-vae.safetensors", "bytes": 336211292, "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3" }

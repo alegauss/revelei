@@ -151,6 +151,30 @@ public sealed class ReframeTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Reframe.Plan(96, 144, 16, 9, options: ReframeOptions.Default with { Harmonise = 0.9 }));
     }
 
+    [Fact]
+    public void AnEditModelIsAskedForTheFrameAndTheSidesToContinueWhenNoPromptIsGiven()
+    {
+        // PB110: the wider frame, the same style, and which way the scene goes on.
+        Assert.Equal(
+            "Extend this image to a 16:9 frame in exactly the same style, palette and light, continuing the scene to the left and right. Keep the original unchanged. No text, no letters.",
+            Reframe.EditPrompt(Reframe.Plan(900, 1600, 16, 9)));
+        Assert.Contains("continuing the scene to the right.", Reframe.EditPrompt(Reframe.Plan(900, 1600, 16, 9, ReframeAnchor.Start)), StringComparison.Ordinal);
+        Assert.Contains("above and below", Reframe.EditPrompt(Reframe.Plan(1600, 900, 9, 16)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ThroughAnEditModelTheOriginalStillComesBackOutsideTheBand()
+    {
+        RgbaImage original = Pattern(96, 144);
+        ReframePlan plan = Reframe.Plan(original.Width, original.Height, 16, 9, options: ReframeOptions.Default with { Via = ReframeVia.Edit });
+        await using GenerationClient client = new(Host, ["--fake"]);
+
+        RgbaImage widened = await Reframe.ExtendAsync(client, new GenerationRequest("d.gguf", "te.gguf", "vae.safetensors", string.Empty, Steps: 2, Seed: 3), original, plan, TestContext.Current.CancellationToken);
+
+        int y = original.Height / 2, x = original.Width / 2;
+        Assert.Equal(original.Row(y).Slice(x * 4, 4).ToArray(), widened.Row(y + plan.Original.Y).Slice((x + plan.Original.X) * 4, 4).ToArray());
+    }
+
     private static RgbaImage Solid(int width, int height, ushort value)
     {
         RgbaImage image = new(width, height);

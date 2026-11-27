@@ -124,8 +124,10 @@ class BuildManifestTests(unittest.TestCase):
     def test_a_generation_model_takes_an_init_image_and_a_mask_unless_it_lists_its_inputs(self):
         # PB94: reference images only where generation-sources.json says the model edits.
         sources = json.loads((SCRIPTS / "generation-sources.json").read_text(encoding="utf-8"))
-        entries = bm.diffusion(sources)
-        self.assertTrue(all(e["inputs"] == ["init", "mask"] for e in entries))
+        entries = {e["name"]: e for e in bm.diffusion(sources)}
+        self.assertEqual(["init", "mask"], entries["z-image-turbo"]["inputs"])
+        # PB110: FLUX.2 klein edits, so reframe --via edit may give it the original as a reference.
+        self.assertEqual(["init", "mask", "references"], entries["flux-2-klein-4b"]["inputs"])
         sources["models"][0]["inputs"] = ["init", "mask", "references"]
         self.assertEqual(["init", "mask", "references"], bm.diffusion(sources)[0]["inputs"])
 

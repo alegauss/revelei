@@ -302,7 +302,8 @@
       },
       "inputs": [
         "init",
-        "mask"
+        "mask",
+        "references"
       ]
     },
     {
