@@ -11,8 +11,16 @@ using Revelei.Inference.Pipelines;
 // DirectML when this desk has it, printed as the Markdown table the README carries.
 //
 //   dotnet run --project tools\Revelei.Bench -c Release -- [--models <dir>] [--images <dir>] [--out <file.md>]
+//   dotnet run --project tools\Revelei.Bench -c Release -- reframe --inputs <dir> --engine <folder>|fake [...]   (PB113)
 
 string root = Repository();
+
+// PB113: the reframe benchmark, its own matrix and report; see ReframeBench.
+if (args is ["reframe", ..])
+{
+    return ReframeBench.RunAsync(args[1..], root).GetAwaiter().GetResult();
+}
+
 string models = Arg("--models") ?? Path.Combine(root, ".cache", "models");
 string images = Arg("--images") ?? Path.Combine(root, ".cache", "weights", "test-images");
 string? output = Arg("--out");

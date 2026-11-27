@@ -24,7 +24,7 @@
 
 ## Block K — Reframe that matches Ideogram
 
-- 📋 **PB113** (deps: PB106 ✅, PB107 ✅, PB108 ✅, PB109 ✅, PB110 ✅, PB111 ✅) (from: jogarei) **Whether a reframe beats Ideogram is judged by eye over hand-run jobs, so no default is backed by a measurement** — A fixed set run over every model, prompt and seam option, scored beside Ideogram, picks the defaults. → §PB113
+- ⏳ **PB113** (deps: PB106 ✅, PB107 ✅, PB108 ✅, PB109 ✅, PB110 ✅, PB111 ✅) (from: jogarei) **Whether a reframe beats Ideogram is judged by eye over hand-run jobs, so no default is backed by a measurement** — A run on the RTX desk with licensed inputs sets the defaults. → §PB113
 
 ## Done when — PB90
 
@@ -88,6 +88,18 @@
   arts.
 - **reframe --json returns the prompt it used** A script keeps the caption with the
   image; a CLI test reads it from the answer.
+
+## Done when — PB113
+
+- **The bench has run on the RTX 4060 desk over licensed inputs** Portrait capsules and
+  3:1 heroes in painted, cartoon and 3D styles, the Jogarei cases among them; the report
+  confirms FLUX.2 klein takes a reference and judges Real-ESRGAN on painted art.
+- **Each result reports the host's peak video memory** Sampled from the generation
+  host's process, not the bench's, so the report says what each model and preset needed.
+- **Reframe's defaults and the README table come from the report**
+  ReframeOptions.Default and the harmonise strength set from the best-scored rows a
+  person confirmed by eye, and the table added to the README as the FP16 against FP32
+  one was.
 
 ## Non-goals
 

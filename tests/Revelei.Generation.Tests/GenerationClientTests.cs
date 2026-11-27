@@ -8,6 +8,11 @@ namespace Revelei.Generation.Tests;
 /// and a host that crashes failing the one generation and starting again for the next. The fake
 /// engine stands in for stable-diffusion.cpp so this runs on any desk.
 /// </summary>
+/// <remarks>
+/// One collection with <see cref="ReframeTests"/>: a preview test asserts the temp folder holds no
+/// generated file, which a reframe generating in parallel would make untrue (PB113).
+/// </remarks>
+[Collection(HostTemp.Name)]
 public sealed class GenerationClientTests
 {
     private static readonly string Host = Path.Combine(AppContext.BaseDirectory, "Revelei.Generation.Host.exe");

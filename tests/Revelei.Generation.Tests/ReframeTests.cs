@@ -6,6 +6,7 @@ namespace Revelei.Generation.Tests;
 /// PB96: a picture widened to another shape keeps its own pixels: everything of the original but a
 /// feathered band at the seam comes back unchanged, at its own resolution, whatever the model drew.
 /// </summary>
+[Collection(HostTemp.Name)]
 public sealed class ReframeTests
 {
     private static readonly string Host = Path.Combine(AppContext.BaseDirectory, "Revelei.Generation.Host.exe");
@@ -173,6 +174,39 @@ public sealed class ReframeTests
 
         int y = original.Height / 2, x = original.Width / 2;
         Assert.Equal(original.Row(y).Slice(x * 4, 4).ToArray(), widened.Row(y + plan.Original.Y).Slice((x + plan.Original.X) * 4, 4).ToArray());
+    }
+
+    [Fact]
+    public void TheSeamScoreRanksAHardLineAboveATextureAndTheMembraneBelowTheFeather()
+    {
+        // PB113: the bench's own measure. Margins of the original's texture and tone score low; darker
+        // margins score high; the membrane, carrying the original's tone out, scores between.
+        RgbaImage original = Noise(96, 144, 30_000, 2_000, seed: 1);
+        ReframeOptions plain = ReframeOptions.Default with { MatchColour = false };
+        ReframePlan feather = Reframe.Plan(96, 144, 16, 9, options: plain with { Blend = ReframeBlend.Feather, Smooth = false, Band = 0.04 });
+        ReframePlan membrane = Reframe.Plan(96, 144, 16, 9, options: plain);
+
+        double same = ReframeScore.Seam(Reframe.Compose(original, Noise(feather.ModelWidth, feather.ModelHeight, 30_000, 2_000, seed: 2), feather), feather);
+        double hard = ReframeScore.Seam(Reframe.Compose(original, Noise(feather.ModelWidth, feather.ModelHeight, 10_000, 2_000, seed: 2), feather), feather);
+        double joined = ReframeScore.Seam(Reframe.Compose(original, Noise(membrane.ModelWidth, membrane.ModelHeight, 10_000, 2_000, seed: 2), membrane), membrane);
+
+        Assert.True(same < 1, $"the same texture {same:0.00}");
+        Assert.True(hard > 5, $"darker margins {hard:0.00}");
+        Assert.True(joined < hard, $"membrane {joined:0.00} against feather {hard:0.00}");
+    }
+
+    private static RgbaImage Noise(int width, int height, int mean, int spread, int seed)
+    {
+        Random random = new(seed);
+        RgbaImage image = new(width, height);
+        Span<ushort> samples = image.Samples;
+        for (int i = 0; i < samples.Length; i += 4)
+        {
+            ushort v = (ushort)Math.Clamp(mean + random.Next(-spread, spread), 0, RgbaImage.Max);
+            (samples[i], samples[i + 1], samples[i + 2], samples[i + 3]) = (v, v, v, RgbaImage.Max);
+        }
+
+        return image;
     }
 
     private static RgbaImage Solid(int width, int height, ushort value)
