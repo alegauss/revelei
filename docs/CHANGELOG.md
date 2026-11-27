@@ -105,6 +105,7 @@
 - ✅ **PB75** **Models are managed from a flat text list inside About, with one Download everything button** — A Models panel lists each catalog model as a card with its verdict, version and queued actions; About keeps a summary (design superseded: Check now went to PB84, the picker to PB85).
 - ✅ **PB76** **The hardware verdict stays an estimate after a model has run here; this PC's own speed is never shown** — Test speed on a generation model's card makes one fixed 1024x1024 image, logs it, and the card then shows the measured seconds per image here.
 - ✅ **PB85** **A model card offers only the recommended quantisation; a larger or smaller one cannot be chosen** — A card lists every quantisation with its size and verdict; Download fetches the one chosen, and an installed generation model switches.
+- ✅ **PB100** **Pausing or reordering downloads quickly sometimes fails: the queue file's replace is denied while it is still held open** — The queue file's replace is retried briefly while another reader holds it, so a quick pause or reorder no longer fails.
 
 ## Block J — Generate an image from a prompt
 

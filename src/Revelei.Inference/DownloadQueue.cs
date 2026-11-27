@@ -215,9 +215,27 @@ public sealed class DownloadQueue
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!);
             string temporary = file + ".tmp";
             File.WriteAllText(temporary, JsonSerializer.Serialize(items, Options));
-            File.Move(temporary, file, overwrite: true);
+            Replace(temporary, file);
         }
 
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    // PB100: a file written an instant before can still be held open (Defender or the indexer
+    // reading it), which denies the replace for a moment; it is tried again before it fails.
+    private static void Replace(string temporary, string target)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(temporary, target, overwrite: true);
+                return;
+            }
+            catch (Exception held) when (held is UnauthorizedAccessException or IOException && attempt < 10)
+            {
+                Thread.Sleep(20 * attempt);
+            }
+        }
     }
 }
