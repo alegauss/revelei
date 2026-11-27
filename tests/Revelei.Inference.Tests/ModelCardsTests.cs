@@ -51,6 +51,19 @@ public sealed class ModelCardsTests : IDisposable
     }
 
     [Fact]
+    public void EveryQuantisationIsAChoiceWithItsOwnSizeAndVerdictTheRecommendedFirst()
+    {
+        // PB85: the larger, slower q8 can be chosen on an 8 GB card; q4 is what fits and comes first.
+        ModelCard card = Assert.Single(ModelCards.Build(Catalog(version: "1"), Downloads, null, Rtx4060), c => c.Name == "tiny-diffusion");
+
+        Assert.Equal(
+            [("q4", 6 * GB + 10, Fit.RunsWell, true), ("q8", 12 * GB + 10, Fit.RunsSlower, false)],
+            card.Choices!.Select(c => (c.Quantisation, c.DownloadBytes, c.Verdict.Fit, c.Recommended)));
+        Assert.Equal("q4 · 6 GB · Runs well · recommended", card.Choices![0].ToString());
+        Assert.Equal("q8 · 12 GB · Runs, slower", card.Choices[1].ToString());
+    }
+
+    [Fact]
     public void ADownloadedModelWithANewerVersionOffersAnUpdateButTheInstallersDoesNot()
     {
         WriteInstalled(Downloads, "tiny-x4", "1");

@@ -16,12 +16,47 @@ namespace Revelei.App;
 public sealed class ModelCardRow(ModelCard card, QueuedDownload? queued, bool running, bool generation = false) : INotifyPropertyChanged
 {
     private string? progress;
+    private QuantisationChoice? chosen = card.Choices?.FirstOrDefault(c => c.Quantisation == card.Quantisation) ?? (card.Choices is { Count: > 0 } all ? all[0] : null);
 
     /// <inheritdoc/>
     public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>The card it shows.</summary>
     public ModelCard Card { get; } = card;
+
+    /// <summary>PB85: the quantisations the picker lists, the recommended one first.</summary>
+    public IReadOnlyList<QuantisationChoice> Choices => Card.Choices ?? [];
+
+    /// <summary>PB85: the quantisation Download fetches; choosing another updates the size and the verdict.</summary>
+    public QuantisationChoice? Chosen
+    {
+        get => chosen;
+        set
+        {
+            if (value is null || value == chosen)
+            {
+                return;
+            }
+
+            chosen = value;
+            foreach (string changed in (string[])[nameof(Chosen), nameof(Detail), nameof(Fit), nameof(DownloadVisibility)])
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(changed));
+            }
+        }
+    }
+
+    /// <summary>The quantisation Download fetches: the one chosen on a model not yet here, else the card's.</summary>
+    public string? DownloadQuantisation => Card.Installed ? Card.Quantisation : Chosen?.Quantisation ?? Card.Quantisation;
+
+    /// <summary>PB85: the picker shows on a model not on this PC whose catalog lists more than one quantisation.</summary>
+    public Visibility QuantisationVisibility => queued is null && !Card.Installed && Choices.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>The picker's automation id.</summary>
+    public string QuantisationId => $"Quantisation-{Name}";
+
+    // What the card describes: the chosen quantisation on a model not yet here, the installed one otherwise.
+    private QuantisationChoice? Shown => Card.Installed ? null : Chosen;
 
     /// <summary>The model's folder name, which every button carries as its tag.</summary>
     public string Name => Card.Name;
@@ -33,8 +68,8 @@ public sealed class ModelCardRow(ModelCard card, QueuedDownload? queued, bool ru
     public string Detail => string.Join(" · ", new[]
     {
         Card.Group,
-        Card.Installed ? $"{DownloadText.Size(Card.DiskBytes)} on disk" : $"{DownloadText.Size(Card.DownloadBytes)} to download",
-        Card.Quantisation,
+        Card.Installed ? $"{DownloadText.Size(Card.DiskBytes)} on disk" : $"{DownloadText.Size(Shown?.DownloadBytes ?? Card.DownloadBytes)} to download",
+        Shown?.Quantisation ?? Card.Quantisation,
         string.IsNullOrEmpty(Card.License) ? null : Card.License,
         Card.NonCommercial ? "non-commercial" : null,
     }.Where(part => !string.IsNullOrEmpty(part)));
@@ -43,6 +78,7 @@ public sealed class ModelCardRow(ModelCard card, QueuedDownload? queued, bool ru
     public string Fit => Card switch
     {
         { Measured: { } measured } => generation ? MeasuredSpeed.ImageLine(measured) : MeasuredSpeed.Line(measured),
+        _ when Shown is { } choice => $"{Words(choice.Verdict.Fit)}: {choice.Verdict.Reason}",
         { Verdict: { } verdict } => $"{Words(verdict.Fit)}: {verdict.Reason}",
         _ => "Does not fit this PC.",
     };
@@ -72,6 +108,7 @@ public sealed class ModelCardRow(ModelCard card, QueuedDownload? queued, bool ru
 
     /// <summary>Download or Update shows when there is something to fetch and it is not queued.</summary>
     public Visibility DownloadVisibility => queued is null && (!Card.Installed || Card.CanUpdate) && Card.Verdict is not null && Card.State != UpdateState.Withdrawn
+            && Shown?.Verdict.Fit is not Inference.Fit.DoesNotFit
         ? Visibility.Visible
         : Visibility.Collapsed;
 
@@ -127,11 +164,5 @@ public sealed class ModelCardRow(ModelCard card, QueuedDownload? queued, bool ru
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Status)));
     }
 
-    private static string Words(Fit fit) => fit switch
-    {
-        Inference.Fit.RunsWell => "Runs well",
-        Inference.Fit.RunsSlower => "Runs, slower",
-        Inference.Fit.CpuOnly => "CPU only, very slow",
-        _ => "Does not fit",
-    };
+    private static string Words(Fit fit) => HardwareFit.Words(fit);
 }

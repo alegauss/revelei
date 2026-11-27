@@ -116,6 +116,22 @@ public static class HardwareFit
         return best is { } chosen ? (chosen.Name, chosen.Verdict) : null;
     }
 
+    /// <summary>A verdict in the words a card shows, e.g. "Runs, slower".</summary>
+    /// <param name="fit">The verdict.</param>
+    /// <returns>The words.</returns>
+    public static string Words(Fit fit) => fit switch
+    {
+        Fit.RunsWell => "Runs well",
+        Fit.RunsSlower => "Runs, slower",
+        Fit.CpuOnly => "CPU only, very slow",
+        _ => "Does not fit",
+    };
+
+    /// <summary>A size as the verdicts say it, e.g. "3.6 GB" or "84 MB".</summary>
+    /// <param name="bytes">The size.</param>
+    /// <returns>The words.</returns>
+    public static string SizeText(long bytes) => Size(bytes);
+
     private static string Size(long bytes) => bytes < 1L << 30
         ? $"{Math.Max(1, bytes >> 20)} MB"
         : $"{bytes / (double)(1L << 30):0.#} GB";

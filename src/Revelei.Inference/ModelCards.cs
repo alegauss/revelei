@@ -32,6 +32,7 @@ public enum CardFilter
 /// <param name="State">How the download compares with the catalog (PB71), or null when not downloaded.</param>
 /// <param name="Note">The catalog's note on what the listed version changed.</param>
 /// <param name="Measured">PB76: how fast it ran here, which replaces the estimate once it has run.</param>
+/// <param name="Choices">PB85: every quantisation the catalog lists for it, the recommended one first; empty for a withdrawn model.</param>
 public sealed record ModelCard(
     string Name,
     string Title,
@@ -47,10 +48,29 @@ public sealed record ModelCard(
     string? InstalledVersion,
     UpdateState? State,
     string? Note,
-    Measured? Measured = null)
+    Measured? Measured = null,
+    IReadOnlyList<QuantisationChoice>? Choices = null)
 {
     /// <summary>Whether the card offers Update: a newer download, never for the installer's own.</summary>
     public bool CanUpdate => State == UpdateState.UpdateAvailable && !Bundled;
+}
+
+/// <summary>One quantisation a card can download (PB85), with what it costs and how it would run.</summary>
+/// <param name="Quantisation">Its name in the catalog, e.g. q8_0.</param>
+/// <param name="DownloadBytes">What it downloads.</param>
+/// <param name="Verdict">How it would run here (PB72).</param>
+/// <param name="Recommended">Whether it is the one <see cref="HardwareFit.Recommend"/> picked.</param>
+public sealed record QuantisationChoice(string Quantisation, long DownloadBytes, FitVerdict Verdict, bool Recommended)
+{
+    /// <summary>What the picker says, e.g. "q4_k · 3.6 GB · Runs well · recommended".</summary>
+    /// <returns>The label, which is also the item's accessible name.</returns>
+    public override string ToString() => string.Join(" · ", new[]
+    {
+        Quantisation,
+        HardwareFit.SizeText(DownloadBytes),
+        HardwareFit.Words(Verdict.Fit),
+        Recommended ? "recommended" : null,
+    }.OfType<string>());
 }
 
 /// <summary>
@@ -135,6 +155,16 @@ public static class ModelCards
             ? listed.Files.Sum(f => f.File.Bytes) + (model.Meta?.Bytes ?? 0)
             : 0;
 
+        // PB85: the recommended one first, then largest to smallest, as a person weighs quality against disk.
+        QuantisationChoice[] choices = [.. (model.Quantisations ?? new Dictionary<string, ManifestQuantisation>())
+            .Select(q => new QuantisationChoice(
+                q.Key,
+                q.Value.Files.Sum(f => f.File.Bytes) + (model.Meta?.Bytes ?? 0),
+                HardwareFit.Judge(q.Value, machine, installed: downloaded && q.Key == record?.Quantisation),
+                q.Key == recommended?.Quantisation))
+            .OrderByDescending(c => c.Recommended)
+            .ThenByDescending(c => c.DownloadBytes)];
+
         return new ModelCard(
             model.Name,
             FirstUse.NameOf(model.Name),
@@ -149,7 +179,8 @@ public static class ModelCards
             fromInstaller,
             record?.Version,
             downloaded ? ModelUpdates.State(catalog, root, model.Name) : null,
-            model.Note);
+            model.Note,
+            Choices: choices);
     }
 
     private static long DiskBytes(string folder) =>

@@ -21,10 +21,32 @@
                     "--manifest", "cases/fixtures/download/manifest-missing.json", "--provider", "cpu"],
       "reaches": ["127.0.0.1:47623"],
       "shareable": false
+    },
+    {
+      // PB85: a schema 2 catalog whose one generation model lists two quantisations; nothing is downloaded.
+      "name": "a window whose catalog lists a model in two quantisations",
+      "arguments": ["--models", "{files}/models", "--manifest", "cases/fixtures/download/catalog-quantisations.json", "--provider", "cpu"],
+      "shareable": false
     }
   ],
 
   "cases": [
+    {
+      // Which one is recommended depends on the desk's GPU (q8 runs well on one, q4 is the lighter CPU run), so the names are not pinned.
+      "name": "a model card lists every quantisation and Download follows the one chosen",
+      "catches": "a card that offers only the recommended quantisation, or one whose size and verdict stay on it after another is chosen",
+      "filed": "PB85",
+      "tags": ["models", "download"],
+      "fixture": "a window whose catalog lists a model in two quantisations",
+      "steps": [
+        { "locator": "Button#ModelsButton", "act": "invoke", "named": "the Models panel is opened" },
+        { "locator": "ComboBox#Quantisation-tiny-diffusion", "act": "read", "reads": "picked", "matches": "^q[48] · [12] MB · .+ · recommended$", "named": "the card's picker starts on the recommended quantisation" },
+        { "locator": "ComboBox#Quantisation-tiny-diffusion", "act": "pick at", "with": "1", "reads": "picked", "matches": "^q[48] · [12] MB · [^·]+$", "named": "the other one is chosen" },
+        { "locator": "Text#ModelDetail-tiny-diffusion", "act": "read", "reads": "name", "matches": "^Generate · [12] MB to download · q[48] · Apache-2\\.0$", "named": "the card's size and quantisation follow the choice" },
+        { "locator": "Button#ModelsClose", "act": "invoke", "named": "the Models panel is closed" }
+      ]
+    },
+
     {
       "name": "a first-use download shows its progress, pauses, resumes and then runs the operation by itself",
       "catches": "a download whose progress is not shown, a pause that loses it, or an operation that has to be pressed again once its model is in",

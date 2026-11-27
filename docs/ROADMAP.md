@@ -27,7 +27,7 @@
 
 ## Block I — Model manager: catalog, updates and hardware fit
 
-- 📋 **PB85** (deps: PB75 ✅) **A model card offers only the recommended quantisation; a larger or smaller one cannot be chosen** — Picking quality against speed and disk is the person's call, and the verdict per quantisation is already computed. → §PB85
+- ⏳ **PB85** (deps: PB75 ✅) **A model card offers only the recommended quantisation; a larger or smaller one cannot be chosen** — An installed model switched to another quantisation: the new one downloaded, then the old one's own files removed. → §PB85
 
 ## Block J — Generate an image from a prompt
 
@@ -45,6 +45,12 @@
   the -Register package creates one image (Revelei.Generation.Host.exe starts from the
   package folder) and comes back up with package identity after the models folder is
   moved.
+
+## Done when — PB85
+
+- **An installed model can be switched to another quantisation** On an installed card
+  the picker offers the other quantisations; choosing one downloads it, then removes the
+  old one's files except those the two share, and the card shows the new one installed.
 
 ## Non-goals
 

@@ -102,7 +102,7 @@ public partial class MainWindow
 
     private void OnCardDownloadClick(object sender, RoutedEventArgs e)
     {
-        if (((FrameworkElement)sender).Tag is string name && shownCards.GetValueOrDefault(name)?.Card.Quantisation is { } quantisation)
+        if (((FrameworkElement)sender).Tag is string name && shownCards.GetValueOrDefault(name)?.DownloadQuantisation is { } quantisation)
         {
             Queue.Enqueue(name, quantisation);
             FillModels();

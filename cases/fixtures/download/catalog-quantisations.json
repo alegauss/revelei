@@ -1,0 +1,25 @@
+{
+  "schema": 2,
+  "version": "fixture-quantisations",
+  "sequence": 1,
+  "models": [
+    {
+      "name": "tiny-diffusion",
+      "version": "1",
+      "kind": "diffusion",
+      "task": "text-to-image",
+      "license": "Apache-2.0",
+      "meta": { "url": "http://127.0.0.1:47623/files/tiny-diffusion-meta.json", "bytes": 10, "sha256": "0000000000000000000000000000000000000000000000000000000000000001" },
+      "quantisations": {
+        "q8": {
+          "memory": { "video_bytes": 2097152, "system_bytes": 1048576 },
+          "files": [ { "role": "transformer", "file": { "url": "http://127.0.0.1:47623/files/tiny-q8.gguf", "bytes": 2097152, "sha256": "0000000000000000000000000000000000000000000000000000000000000002" } } ]
+        },
+        "q4": {
+          "memory": { "video_bytes": 1048576, "system_bytes": 1048576 },
+          "files": [ { "role": "transformer", "file": { "url": "http://127.0.0.1:47623/files/tiny-q4.gguf", "bytes": 1048576, "sha256": "0000000000000000000000000000000000000000000000000000000000000003" } } ]
+        }
+      }
+    }
+  ]
+}
