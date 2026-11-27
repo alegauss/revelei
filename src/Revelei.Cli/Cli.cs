@@ -38,7 +38,8 @@ internal static class Cli
                            [--strength <0..1>] [and generate's options]
           revelei-cli reframe --image <file> --aspect <W>:<H> --out <file.png> [--anchor centre|left|right|top|bottom]
                               [--prompt <text>] [--no-caption] [--seam-band <0.01..0.5>] [--seam-init mirror|noise|clamp]
-                              [--seam-match on|off] [--seam-blend membrane|feather] [and generate's options]
+                              [--seam-match on|off] [--seam-blend membrane|feather] [--harmonise <0.05..0.6>]
+                              [and generate's options]
           revelei-cli models [--available] [--models <folder>] [--manifest <file>] [--json]
           revelei-cli models download <name> [--quantisation <q>] [--models <folder>] [--manifest <file>] [--json]
           revelei-cli models token [--clear]      (reads a Hugging Face read token from stdin)
@@ -399,7 +400,7 @@ internal static class Cli
             ImageEncoder.Save(image, file, new EncodeOptions(ImageEncoder.FormatFor(file) ?? ImageFormat.Png, Parameters: made));
             double seconds = Math.Round(clock.Elapsed.TotalSeconds, 1);
             await stdout.WriteLineAsync(options.Json
-                ? JsonSerializer.Serialize(new { File = file, Seed = seed, Model = model.Name, Width = image.Width, Height = image.Height, Seconds = seconds, ModelInRam = used.Offload, VaeTiling = used.VaeTiling }, Json)
+                ? JsonSerializer.Serialize(new { File = file, Seed = seed, Model = model.Name, Width = image.Width, Height = image.Height, Seconds = seconds, ModelInRam = used.Offload, VaeTiling = used.VaeTiling, Passes = verb == "reframe" && options.Seam.Harmonise is not null ? 2 : 1 }, Json)
                 : file).ConfigureAwait(false);
             return Ok;
         }

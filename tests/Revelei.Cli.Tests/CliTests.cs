@@ -68,6 +68,7 @@ public sealed class CliTests : IDisposable
     [InlineData("reframe", "--seam-band", "0.9")]
     [InlineData("reframe", "--seam-match", "maybe")]
     [InlineData("reframe", "--seam-blend", "7")]
+    [InlineData("reframe", "--harmonise", "0.9")]
     public async Task ARequestThatDoesNotReadIsRefusedWithTwo(params string[] args) => Assert.Equal(2, (await Run(args)).Code);
 
     [Fact]

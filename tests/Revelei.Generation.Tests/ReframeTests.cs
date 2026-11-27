@@ -135,6 +135,22 @@ public sealed class ReframeTests
         }
     }
 
+    [Fact]
+    public async Task AHarmonisingPassRedrawsTheFrameOnceMoreAndStillKeepsTheOriginal()
+    {
+        // PB109: a second, low-strength pass over the composed frame; the original comes back outside the band.
+        RgbaImage original = Pattern(96, 144);
+        ReframePlan plan = Reframe.Plan(original.Width, original.Height, 16, 9, options: ReframeOptions.Default with { Harmonise = 0.25 });
+        await using GenerationClient client = new(Host, ["--fake"]);
+
+        RgbaImage widened = await Reframe.ExtendAsync(client, new GenerationRequest("d.gguf", "te.gguf", "vae.safetensors", "extend", Steps: 2, Seed: 3), original, plan, TestContext.Current.CancellationToken);
+
+        Assert.Equal((plan.Width, plan.Height), (widened.Width, widened.Height));
+        int y = original.Height / 2, x = original.Width / 2;
+        Assert.Equal(original.Row(y).Slice(x * 4, 4).ToArray(), widened.Row(y + plan.Original.Y).Slice((x + plan.Original.X) * 4, 4).ToArray());
+        Assert.Throws<ArgumentOutOfRangeException>(() => Reframe.Plan(96, 144, 16, 9, options: ReframeOptions.Default with { Harmonise = 0.9 }));
+    }
+
     private static RgbaImage Solid(int width, int height, ushort value)
     {
         RgbaImage image = new(width, height);

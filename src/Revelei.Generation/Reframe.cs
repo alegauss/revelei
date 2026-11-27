@@ -52,8 +52,20 @@ public enum ReframeBlend
 /// <param name="Init">What the new area starts from.</param>
 /// <param name="MatchColour">Whether the new area's mean and contrast are matched to the original's band before compositing.</param>
 /// <param name="Blend">How the two are joined.</param>
-public sealed record ReframeOptions(double Band = 0.12, bool Smooth = true, ReframeInit Init = ReframeInit.Mirror, bool MatchColour = true, ReframeBlend Blend = ReframeBlend.Membrane)
+/// <param name="Harmonise">
+/// PB109: the strength of a second, img2img pass over the composed frame, so the model redraws the
+/// whole picture once with every part in view and the margins take the original's light, grain and
+/// sharpness; the original is pasted back outside the band afterwards. Null makes one pass; the
+/// second costs about the first's time again. Off until the reframe benchmark (PB113) picks a strength.
+/// </param>
+public sealed record ReframeOptions(double Band = 0.12, bool Smooth = true, ReframeInit Init = ReframeInit.Mirror, bool MatchColour = true, ReframeBlend Blend = ReframeBlend.Membrane, double? Harmonise = null)
 {
+    /// <summary>The lowest harmonising strength worth a pass.</summary>
+    public const double HarmoniseMin = 0.05;
+
+    /// <summary>The highest: above it the second pass redraws the art rather than evening it out.</summary>
+    public const double HarmoniseMax = 0.6;
+
     /// <summary>The defaults.</summary>
     public static readonly ReframeOptions Default = new();
 
@@ -104,6 +116,11 @@ public static class Reframe
         options ??= ReframeOptions.Default;
         ArgumentOutOfRangeException.ThrowIfLessThan(options.Band, 0.01);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(options.Band, 0.5);
+        if (options.Harmonise is { } strength)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(strength, ReframeOptions.HarmoniseMin);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(strength, ReframeOptions.HarmoniseMax);
+        }
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(aspectWidth, 1);
@@ -350,7 +367,18 @@ public static class Reframe
             ImageEncoder.Save(Mask(plan), mask, new EncodeOptions(ImageFormat.Png));
             GenerationRequest request = model with { Width = plan.ModelWidth, Height = plan.ModelHeight, InitImage = init, Mask = mask, Strength = 1 };
             RgbaImage generated = await client.GenerateAsync(request, null, cancellation).ConfigureAwait(false);
-            return Compose(original, generated, plan);
+            RgbaImage composed = Compose(original, generated, plan);
+            if (plan.Choices.Harmonise is not { } strength)
+            {
+                return composed;
+            }
+
+            // PB109: the whole frame once more, lightly, then the original back outside the band.
+            string whole = Path.Combine(folder, "composed.png");
+            ImageEncoder.Save(ImageResampler.Resize(composed, plan.ModelWidth, plan.ModelHeight), whole, new EncodeOptions(ImageFormat.Png));
+            GenerationRequest harmonise = request with { InitImage = whole, Mask = null, Strength = (float)strength };
+            RgbaImage evened = await client.GenerateAsync(harmonise, null, cancellation).ConfigureAwait(false);
+            return Compose(original, evened, plan);
         }
         finally
         {

@@ -310,26 +310,6 @@ What it takes:
 With the hand-written prompt the same two reframes kept the style; the seam is the next
 task's.
 
-### §PB109 Reframe harmonisation pass
-
-Reframe makes one pass: outpaint the margins, then paste the original back. The margins
-are drawn without the model ever seeing the finished frame as a whole, so lighting,
-grain and detail differ from the original even where the shapes line up. On Master
-Lemon's reframe (2026-11-27) the new meadow and aurora were sharper and greener than the
-painted original beside them, and the seam read as a change of picture, not only a line.
-
-What it takes:
-
-- An optional second pass: the composed frame through img2img at a low strength (0.2 to
-  0.35) with the same prompt, so the model redraws the whole picture once with every part in
-  view, then the original pasted back outside the band as before.
-- The strength as an option, with the default chosen by the reframe benchmark that closes this block.
-- The cost reported: on the Vulkan engine a second pass adds about the first pass's time
-  again.
-
-This is the cheap fix if a fill model (§PB106) is not available or does not fit the
-card; with a fill model it may not be needed, and the benchmark should say so.
-
 ### §PB110 Reframe through an edit model with a reference
 
 A fill model (§PB106) is one way to outpaint; an edit model that takes a reference image
