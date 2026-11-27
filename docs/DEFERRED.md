@@ -30,3 +30,4 @@
 
 ## Block J — Generate an image from a prompt
 
+- ⏸ **PB95** (deps: PB79 ✅) **A model has exactly one text encoder, so FLUX (CLIP-L plus T5-XXL), Fill and Kontext included, cannot be listed or run** — set aside (Fill and Kontext are gated): FLUX.1 schnell, Fill and Kontext listed in generation-sources.json, pinned, with their licenses and offload verdicts. → §PB95
