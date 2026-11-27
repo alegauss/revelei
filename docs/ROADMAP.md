@@ -13,8 +13,8 @@
 ## Block F — Delivery: README, benchmarks and installers
 
 - 🛠 **PB87** (deps: PB83 ✅, PB86 ⏸) **The README and the site describe four photo operations and never say Revelei can create an image from a prompt** — Generation changes what the product is and who it reaches, and the author decided it is part of what Revelei is announced as. → §PB87
-- 📋 **PB89** (deps: PB90 ✅, PB91 ✅, PB92 ✅, PB93) **Every first download meets a SmartScreen warning, and the Store, where photo apps are looked for, has no Revelei** — claude-tray is already in the Store through the same account, so what is left is the package, the listing and the two policy gaps. → §PB89
-- 📋 **PB93** (deps: —) **Create makes whatever image a prompt asks for, with no filter and no way to report a result, which Store review checks** — Store certification asks apps that generate content with AI for safeguards and a report path, and the age rating depends on them. → §PB93
+- 📋 **PB89** (deps: PB90 ✅, PB91 ✅, PB92 ✅, PB93 ⏳) **Every first download meets a SmartScreen warning, and the Store, where photo apps are looked for, has no Revelei** — claude-tray is already in the Store through the same account, so what is left is the package, the listing and the two policy gaps. → §PB89
+- ⏳ **PB93** (deps: —) **Create makes whatever image a prompt asks for, with no filter and no way to report a result, which Store review checks** — An on-device classifier that blurs a flagged image, and the listing and About stating what the checks catch. → §PB93
 
 ## Block G — Phase 2: denoising
 
@@ -45,6 +45,13 @@
   variables, store-submit.ps1 -Package uploads artifacts/Revelei.msix, refusing a
   version not above the published one, and -Screenshots replaces each language's
   captures from the listing.
+
+## Done when — PB93
+
+- **A flagged generated image is blurred and the measures are stated** An on-device
+  safety classifier runs over each generated image and blurs a flagged one instead of
+  showing it; the Store listing and About say what the prompt check and the classifier
+  catch and miss.
 
 ## Non-goals
 

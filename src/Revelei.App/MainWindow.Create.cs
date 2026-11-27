@@ -242,10 +242,22 @@ public partial class MainWindow
         ShowVersion(result.Pixels);
     }
 
+    // PB93: a new issue, prefilled with the prompt, model and seed, opens in the browser; nothing is
+    // sent until the person submits it, and the image only if they attach it.
+    private void OnCreateReportClick(object sender, RoutedEventArgs e)
+    {
+        if (CreateResults.SelectedItem is CreateResult result)
+        {
+            using Process? browser = Process.Start(new ProcessStartInfo(ReportLink.For(result.Prompt, result.Model, result.Seed).AbsoluteUri) { UseShellExecute = true });
+            CreateStatus.Text = "A report opened in your browser, with the prompt, model and seed. Nothing is sent until you submit it.";
+        }
+    }
+
     private void OnCreateResultChanged(object sender, SelectionChangedEventArgs e)
     {
         CreateUseSettings.IsEnabled = CreateResults.SelectedItem is CreateResult;
         CreateEdit.IsEnabled = CreateResults.SelectedItem is CreateResult;
+        CreateReport.IsEnabled = CreateResults.SelectedItem is CreateResult;
         if (CreateResults.SelectedItem is CreateResult result && generating is null)
         {
             CreateImage.Source = result.Image;
@@ -365,6 +377,13 @@ public partial class MainWindow
         if (prompt.Length == 0)
         {
             CreateStatus.Text = "Write what the image should show first.";
+            return;
+        }
+
+        // PB93: checked here, on this PC, before anything loads.
+        if (PromptSafety.Refusal(prompt) is { } refused)
+        {
+            CreateStatus.Text = refused;
             return;
         }
 

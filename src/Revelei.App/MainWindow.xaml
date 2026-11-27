@@ -535,6 +535,9 @@
           <!-- PB80: this session's results; choosing one shows it with its settings, which Use
                these settings copies back. -->
           <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <Button x:Name="CreateReport" AutomationProperties.AutomationId="CreateReport" DockPanel.Dock="Right" Margin="6,0,0,0"
+                    Content="Report" Padding="10,2" VerticalAlignment="Center" IsEnabled="False" Click="OnCreateReportClick"
+                    AutomationProperties.Name="Report this image" ToolTip="Report this image: opens a prefilled issue in your browser; nothing is sent until you submit it" />
             <Button x:Name="CreateEdit" AutomationProperties.AutomationId="CreateEdit" DockPanel.Dock="Right" Margin="6,0,0,0"
                     Content="Edit" Padding="10,2" VerticalAlignment="Center" IsEnabled="False" Click="OnCreateEditClick"
                     ToolTip="Opens this image in the editor to upscale, retouch or export it" />

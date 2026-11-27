@@ -99,6 +99,23 @@
     },
 
     {
+      "name": "a prompt asking for sexual content involving minors is refused before anything loads",
+      "catches": "a Create screen that generates whatever a prompt asks for, which Store review checks",
+      "filed": "PB93",
+      "tags": ["create"],
+      "fixture": "a window with a staged generation model and the fake engine",
+      "steps": [
+        { "locator": "Button#DropZoneCreate", "act": "invoke", "named": "Create one is pressed on the empty window" },
+        { "locator": "Edit#CreatePrompt", "act": "set value", "with": "a naked child", "reads": "value", "expect": "a naked child", "named": "a prompt the check refuses is written" },
+        { "locator": "Button#CreateGenerate", "act": "invoke", "named": "Generate is pressed" },
+        { "locator": "Text#CreateStatus", "act": "read", "reads": "name", "expect": "Revelei does not generate sexual content involving minors. Change the prompt to generate.", "named": "it says why it will not generate" },
+        { "locator": "Button#CreateGenerate", "act": "read", "reads": "name", "expect": "Generate", "named": "and nothing started" },
+        { "locator": "List#CreateResults > ListItem", "act": "read", "absent": true, "named": "and no image was made" },
+        { "locator": "Button#CreateClose", "act": "invoke", "named": "Create is closed" }
+      ]
+    },
+
+    {
       // PB81: the fake engine's "oom-ram" runs out of RAM whatever is tried, and "oom-gpu" out of video memory until the model is in RAM.
       // The desk's generation-fits.json remembers an earlier run's offload, so the message may name the model in RAM too.
       "name": "a generation that runs out of memory retries to fit, and says which memory ran out when nothing does",

@@ -82,6 +82,7 @@
 - ✅ **PB88** **A visitor who likes Revelei never learns that Modelado turns a photo into a 3D model the same offline way** — The README and both site pages name Modelado with the shared line, AI on your PC, nothing leaves it, and link to it.
 - ✅ **PB91 (the listing and its reader)** **A Store release means typing the listing, uploading screenshots and the package by hand in Partner Center** — store-listing.md holds the English and Portuguese listing in claude-tray's shape, read by store-listing-lib.ps1 and held by a test.
 - ✅ **PB92** **A Store install would download the CUDA engine's native DLLs after certification, code the Store bars apps from fetching** — A Store build's catalog drops every engine entry, so it cannot download one and runs on the bundled Vulkan engine (design recorded in `src/Revelei.Inference/ModelDownloads.cs`).
+- ✅ **PB93 (prompt check and report)** **Create makes whatever image a prompt asks for, with no filter and no way to report a result, which Store review checks** — Create refuses, on the PC, a prompt for sexual content involving minors, and Report opens a prefilled issue with no image.
 
 ## Block G — Phase 2: denoising
 
