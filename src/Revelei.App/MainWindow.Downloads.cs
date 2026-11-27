@@ -20,11 +20,12 @@ public partial class MainWindow
 
     /// <summary>
     /// The manifest downloads come from: the pinned one this build embeds, or PB59's --manifest
-    /// file, whose plain http may only reach this machine's loopback.
+    /// file, whose plain http may only reach this machine's loopback. Inside the Store's package it
+    /// lists no engine, whose DLLs the Store forbids fetching (PB92).
     /// </summary>
-    private ModelManifest Manifest => manifest ??= Options.Manifest is { } file
+    private ModelManifest Manifest => manifest ??= (Options.Manifest is { } file
         ? ModelManifest.Parse(File.ReadAllText(file), loopback: true)
-        : ModelDownloads.Embedded;
+        : ModelDownloads.Embedded).ForBuild(PackageIdentity.IsPackaged);
 
     /// <summary>Says what is downloaded and what is left, and lists the downloads.</summary>
     private void RefreshDownloads()

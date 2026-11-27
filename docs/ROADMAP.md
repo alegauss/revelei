@@ -13,8 +13,7 @@
 ## Block F — Delivery: README, benchmarks and installers
 
 - 🛠 **PB87** (deps: PB83 ✅, PB86 ⏸) **The README and the site describe four photo operations and never say Revelei can create an image from a prompt** — Generation changes what the product is and who it reaches, and the author decided it is part of what Revelei is announced as. → §PB87
-- 📋 **PB89** (deps: PB90 ✅, PB91 ✅, PB92, PB93) **Every first download meets a SmartScreen warning, and the Store, where photo apps are looked for, has no Revelei** — claude-tray is already in the Store through the same account, so what is left is the package, the listing and the two policy gaps. → §PB89
-- 🛠 **PB92** (deps: PB83 ✅) **A Store install would download the CUDA engine's native DLLs after certification, code the Store bars apps from fetching** — PB83 plans the vendor backend as a catalog download, which suits the installer and breaks Store policy on dynamic code. → §PB92
+- 📋 **PB89** (deps: PB90 ✅, PB91 ✅, PB92 ✅, PB93) **Every first download meets a SmartScreen warning, and the Store, where photo apps are looked for, has no Revelei** — claude-tray is already in the Store through the same account, so what is left is the package, the listing and the two policy gaps. → §PB89
 - 📋 **PB93** (deps: —) **Create makes whatever image a prompt asks for, with no filter and no way to report a result, which Store review checks** — Store certification asks apps that generate content with AI for safeguards and a report path, and the age rating depends on them. → §PB93
 
 ## Block G — Phase 2: denoising

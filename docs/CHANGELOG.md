@@ -81,6 +81,7 @@
 - ✅ **PB90 (package and local install)** **No MSIX package exists, so there is nothing to upload to the Store and nothing to install locally to test that path** — build-msix.cmd packs Alegauss.Revelei (198 MB); registered, Windows ML loads its GPU providers and the PhotoBoost move stays out.
 - ✅ **PB88** **A visitor who likes Revelei never learns that Modelado turns a photo into a 3D model the same offline way** — The README and both site pages name Modelado with the shared line, AI on your PC, nothing leaves it, and link to it.
 - ✅ **PB91 (the listing and its reader)** **A Store release means typing the listing, uploading screenshots and the package by hand in Partner Center** — store-listing.md holds the English and Portuguese listing in claude-tray's shape, read by store-listing-lib.ps1 and held by a test.
+- ✅ **PB92** **A Store install would download the CUDA engine's native DLLs after certification, code the Store bars apps from fetching** — A Store build's catalog drops every engine entry, so it cannot download one and runs on the bundled Vulkan engine (design recorded in `src/Revelei.Inference/ModelDownloads.cs`).
 
 ## Block G — Phase 2: denoising
 

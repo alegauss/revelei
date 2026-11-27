@@ -118,26 +118,6 @@ Portuguese, the site's two languages, and states that GFPGAN and RMBG-1.4 are li
 for non-commercial use only. The screenshots come from the winwright cases' desk, not
 from the author's own.
 
-### §PB92 PB92 — The GPU backend in a Store build
-
-PB83 ships the Vulkan engine (85 MB) with the app and makes the CUDA backend (914 MB
-zipped) a catalog entry of kind `engine`, downloaded like a model. ONNX models are data
-and may be downloaded; a DLL is code, and the Store's policy forbids a product from
-extending its functionality by including code it fetched after certification. The
-installer build keeps PB83's design; the Store build has to differ.
-
-The options, to be measured against the policy text current when this is worked: (1) the
-Store build offers no `engine` entries and runs on the bundled Vulkan backend, the
-Models panel saying the faster backend comes with the GitHub installer; (2) the CUDA
-backend ships as an MSIX optional package of the same publisher, which the Store
-installs and updates itself; (3) it goes in the main package, which costs every Store
-user close to 1 GB whether or not the GPU can use it. Option 1 is the default unless
-option 2 proves workable with an unpackaged native load from the optional package's
-folder.
-
-Done when a Store build cannot download an `engine` entry, a test holds that, and the
-chosen route is recorded with `--decides`.
-
 ### §PB93 PB93 — Generative AI safeguards for the Store
 
 The Create screen (PB80) turns any prompt into an image with a local model, and nothing
@@ -345,5 +325,7 @@ prefers an installed `engine-cuda12` over the bundled Vulkan folder; when the ho
 while loading it (a driver too old for CUDA 12, say), `GenerationClient`'s caller starts
 again on the bundled one and says so once in Create's status.
 
-The fetched catalog must be signed with the owner's key (`scripts/sign-catalog.py`) to
-reach installs already out; the embedded one (`models-manifest.json`) covers new ones.
+A Store build never sees the entry: `ModelManifest.ForBuild` drops every `engine` kind
+inside the package (PB92), and the kind already parses. The fetched catalog must be
+signed with the owner's key (`scripts/sign-catalog.py`) to reach installs already out;
+the embedded one (`models-manifest.json`) covers new ones.

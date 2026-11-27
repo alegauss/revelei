@@ -41,6 +41,12 @@ public enum ModelKind
 
     /// <summary>A text-to-image model of several files (block J).</summary>
     Diffusion,
+
+    /// <summary>
+    /// PB92: a generation engine's native DLLs, such as the CUDA backend (PB99). Code, not data, so
+    /// a Store build never offers one: see <see cref="ModelManifest.WithoutCode"/>.
+    /// </summary>
+    Engine,
 }
 
 /// <summary>One model the manifest lists.</summary>
@@ -122,6 +128,23 @@ public sealed record ModelManifest(int Schema, string Version, IReadOnlyList<Man
         return manifest;
     }
 
+    /// <summary>
+    /// PB92: the catalog without its <see cref="ModelKind.Engine"/> entries, which is all a Store
+    /// build ever reads. A model's weights are data and may be downloaded after certification; an
+    /// engine's DLLs are code, which the Store's policy forbids a product from fetching to extend
+    /// what it does. A Store build runs on the Vulkan engine it carries (PB83). Set aside: the CUDA
+    /// backend as an MSIX optional package (the Store installs it, but a native load from another
+    /// package's folder is unproven), and in the main package (close to 1 GB for every Store user,
+    /// whether or not the GPU can use it).
+    /// </summary>
+    /// <returns>The catalog, engines left out.</returns>
+    public ModelManifest WithoutCode() => this with { Models = [.. Models.Where(m => m.Kind != ModelKind.Engine)] };
+
+    /// <summary>PB92: the catalog a build offers: the Store's package, <see cref="WithoutCode"/>; the installer's, all of it.</summary>
+    /// <param name="packaged">Whether this run is the Store's package.</param>
+    /// <returns>The catalog to offer.</returns>
+    public ModelManifest ForBuild(bool packaged) => packaged ? WithoutCode() : this;
+
     private static IEnumerable<ManifestFile> Listed(ManifestModel model) =>
         model.Variants.Values
             .Concat((model.Quantisations ?? new Dictionary<string, ManifestQuantisation>()).Values.SelectMany(q => q.Files.Select(p => p.File)))
@@ -166,6 +189,7 @@ public sealed record ModelManifest(int Schema, string Version, IReadOnlyList<Man
             {
                 "onnx" => ModelKind.Onnx,
                 "diffusion" => ModelKind.Diffusion,
+                "engine" => ModelKind.Engine,
                 _ => throw new InvalidDataException($"{Name} is of kind {Kind}, which this build cannot run."),
             };
 
