@@ -16,6 +16,7 @@
 - ⏸ **PB90** (deps: —) **No MSIX package exists, so there is nothing to upload to the Store and nothing to install locally to test that path** — set aside (Needs a person on a desk with a model): The VM gate, then Create's host process and the restart after moving models, seen in the registered package. → §PB90
 - ⏸ **PB91** (deps: PB90 ✅) **A Store release means typing the listing, uploading screenshots and the package by hand in Partner Center** — set aside (Waits for the first submission by hand): store-submit.ps1 sending the package and screenshots through the submission API, after the first submission by hand. → §PB91
 - ⏸ **PB93** (deps: —) **Create makes whatever image a prompt asks for, with no filter and no way to report a result, which Store review checks** — set aside (Needs a classifier the owner publishes): An on-device classifier that blurs a flagged image, and the listing and About stating what the checks catch. → §PB93
+- ⏸ **PB89** (deps: PB90 ✅, PB91 ✅, PB92 ✅, PB93 ✅) **Every first download meets a SmartScreen warning, and the Store, where photo apps are looked for, has no Revelei** — set aside (Owner submits first): claude-tray is in the Store through the same account; the package, listing and policy gaps are PB90 to PB93. → §PB89
 
 ## Block G — Phase 2: denoising
 

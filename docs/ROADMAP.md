@@ -13,7 +13,6 @@
 ## Block F — Delivery: README, benchmarks and installers
 
 - 🛠 **PB87** (deps: PB83 ✅, PB86 ⏸) **The README and the site describe four photo operations and never say Revelei can create an image from a prompt** — Generation changes what the product is and who it reaches, and the author decided it is part of what Revelei is announced as. → §PB87
-- 📋 **PB89** (deps: PB90 ✅, PB91 ✅, PB92 ✅, PB93 ✅) **Every first download meets a SmartScreen warning, and the Store, where photo apps are looked for, has no Revelei** — claude-tray is already in the Store through the same account, so what is left is the package, the listing and the two policy gaps. → §PB89
 
 ## Block G — Phase 2: denoising
 
