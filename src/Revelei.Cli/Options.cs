@@ -9,8 +9,14 @@ internal sealed record Options
     [
         "--prompt", "--out", "--model", "--seed", "--steps", "--guidance", "--size", "--negative", "--models", "--engine",
         "--image", "--mask", "--reference", "--strength", "--aspect", "--anchor", "--quantisation", "--manifest",
-        "--seam-band", "--seam-init", "--seam-match", "--seam-blend", "--harmonise", "--via",
+        "--seam-band", "--seam-init", "--seam-match", "--seam-blend", "--harmonise", "--via", "--upscale",
     ];
+
+    /// <summary>PB111: the Real-ESRGAN factor the result is upscaled by after generation, or null.</summary>
+    public int? Upscale { get; private init; }
+
+    /// <summary>PB111: the models the installer put beside the CLI, where Real-ESRGAN ships.</summary>
+    public static string BundledModels => Path.Combine(AppContext.BaseDirectory, "models");
 
     /// <summary>PB108: reframe: how the seam is made, each choice comparable by the reframe benchmark.</summary>
     public Revelei.Generation.ReframeOptions Seam { get; private init; } = Revelei.Generation.ReframeOptions.Default;
@@ -161,6 +167,12 @@ internal sealed record Options
                 "--harmonise" => double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double harmonise)
                     && harmonise is >= Revelei.Generation.ReframeOptions.HarmoniseMin and <= Revelei.Generation.ReframeOptions.HarmoniseMax
                     ? read with { Seam = read.Seam with { Harmonise = harmonise } } : null,
+                "--upscale" => value switch
+                {
+                    "2" => read with { Upscale = 2 },
+                    "4" => read with { Upscale = 4 },
+                    _ => null,
+                },
                 "--via" => value switch
                 {
                     "fill" => read with { Seam = read.Seam with { Via = Revelei.Generation.ReframeVia.Fill } },

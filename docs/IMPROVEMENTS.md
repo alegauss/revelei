@@ -310,30 +310,6 @@ What it takes:
 With the hand-written prompt the same two reframes kept the style; the seam is the next
 task's.
 
-### §PB111 Upscale the generated result
-
-Ideogram returned Jogarei's channel backgrounds at 2560x1440 and its reframes at
-1312x736. Revelei generates near one megapixel: 1280x720 for the backgrounds, and a
-reframe keeps the original's resolution along its fixed side, so a 600x738 capsule
-becomes about 1312x738 and the new margins are drawn at the model's size and scaled up.
-That is enough for a 1280x720 thumbnail but not for the 2560x1440 YouTube recommends for
-a sharp result on large screens, and margins scaled up beside crisp original pixels are
-part of why the seam shows.
-
-What it takes:
-
-- `--upscale 2|4` on `generate`, `edit` and `reframe`, running Real-ESRGAN, which Revelei
-  already ships, on the result before it is written.
-- For reframe, upscale the generated frame before compositing, so the original is pasted
-  over margins of matching sharpness, or upscale the composed frame when the original is
-  smaller than the target.
-- `--size` accepting the final size and choosing the model size and the upscale factor itself.
-- The JSON answer naming the model size, the upscaler and the final size.
-- `--size` already takes up to 4096; the limit is the model's trained size and
-  `Reframe.Plan`'s fixed megapixel. Tests: the upscaler runs after the generation host exits,
-  so its video memory is free, and the benchmark checks Real-ESRGAN x4plus, trained on photos,
-  on painted art.
-
 ### §PB112 Generation when video memory is short
 
 On 2026-11-27 the RTX 4060 (8 GB) had 6.6 to 7.5 GB taken by another program's Python
@@ -375,7 +351,7 @@ What it takes:
 - A seam score per result: the gradient discontinuity along the band compared with the
   same measure inside the original, plus time, peak video memory and device.
 - An HTML report with every result side by side and the inputs, the prompt and the command
-  line for each, so a person can confirm what the score says; its first run also confirms that the pinned engine takes FLUX.2 klein's reference image (PB110 listed it untried).
+  line for each, so a person can confirm what the score says; its first run also confirms that the pinned engine takes FLUX.2 klein's reference image (PB110 listed it untried), and judges --upscale's Real-ESRGAN, trained on photos, on painted art (PB111).
 - The defaults for `reframe` chosen from it, and the table in the README, as the FP16
   versus FP32 table was.
 

@@ -369,7 +369,21 @@ public static class Reframe
     /// <param name="plan">The plan.</param>
     /// <param name="cancellation">Stops it.</param>
     /// <returns>The picture at full resolution.</returns>
-    public static async Task<RgbaImage> ExtendAsync(GenerationClient client, GenerationRequest model, RgbaImage original, ReframePlan plan, CancellationToken cancellation)
+    public static async Task<RgbaImage> ExtendAsync(GenerationClient client, GenerationRequest model, RgbaImage original, ReframePlan plan, CancellationToken cancellation) =>
+        Compose(original, await MarginsAsync(client, model, original, plan, cancellation).ConfigureAwait(false), plan);
+
+    /// <summary>
+    /// PB111: what the model made, at its own size, before the original goes back over it, so a
+    /// caller can upscale it once the generation host has exited and its video memory is free, then
+    /// <see cref="Compose"/> margins as sharp as the original beside them.
+    /// </summary>
+    /// <param name="client">The client.</param>
+    /// <param name="model">The request carrying the model, prompt, steps, guidance and seed.</param>
+    /// <param name="original">The original.</param>
+    /// <param name="plan">The plan.</param>
+    /// <param name="cancellation">Stops it.</param>
+    /// <returns>The generated frame at the model's size; the harmonising pass's, when the plan asks for one.</returns>
+    public static async Task<RgbaImage> MarginsAsync(GenerationClient client, GenerationRequest model, RgbaImage original, ReframePlan plan, CancellationToken cancellation)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(model);
@@ -394,18 +408,16 @@ public static class Reframe
             }
 
             RgbaImage generated = await client.GenerateAsync(request, null, cancellation).ConfigureAwait(false);
-            RgbaImage composed = Compose(original, generated, plan);
             if (plan.Choices.Harmonise is not { } strength)
             {
-                return composed;
+                return generated;
             }
 
-            // PB109: the whole frame once more, lightly, then the original back outside the band.
+            // PB109: the whole frame once more, lightly; the caller puts the original back outside the band.
             string whole = Path.Combine(folder, "composed.png");
-            ImageEncoder.Save(ImageResampler.Resize(composed, plan.ModelWidth, plan.ModelHeight), whole, new EncodeOptions(ImageFormat.Png));
+            ImageEncoder.Save(ImageResampler.Resize(Compose(original, generated, plan), plan.ModelWidth, plan.ModelHeight), whole, new EncodeOptions(ImageFormat.Png));
             GenerationRequest harmonise = request with { InitImage = whole, Mask = null, Strength = (float)strength };
-            RgbaImage evened = await client.GenerateAsync(harmonise, null, cancellation).ConfigureAwait(false);
-            return Compose(original, evened, plan);
+            return await client.GenerateAsync(harmonise, null, cancellation).ConfigureAwait(false);
         }
         finally
         {

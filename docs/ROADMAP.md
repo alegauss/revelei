@@ -24,9 +24,8 @@
 
 ## Block K — Reframe that matches Ideogram
 
-- 📋 **PB111** (deps: —) (from: jogarei) **Reframe always generates near one megapixel and generate degrades above it, so margins are scaled up beside crisp art** — Ideogram returns 2560x1440, and Revelei already ships Real-ESRGAN to close the gap. → §PB111
 - 📋 **PB112** (deps: —) (from: jogarei) **With another program holding video memory, generation fails with exit 3 and never says memory is the cause** — Four of five Jogarei jobs failed in seconds while a TTS app held 7 GB; generate's retry missed the engine's words and reframe has none. → §PB112
-- 📋 **PB113** (deps: PB106 ✅, PB107 ✅, PB108 ✅, PB109 ✅, PB110 ✅, PB111) (from: jogarei) **Whether a reframe beats Ideogram is judged by eye over hand-run jobs, so no default is backed by a measurement** — A fixed set run over every model, prompt and seam option, scored beside Ideogram, picks the defaults. → §PB113
+- 📋 **PB113** (deps: PB106 ✅, PB107 ✅, PB108 ✅, PB109 ✅, PB110 ✅, PB111 ✅) (from: jogarei) **Whether a reframe beats Ideogram is judged by eye over hand-run jobs, so no default is backed by a measurement** — A fixed set run over every model, prompt and seam option, scored beside Ideogram, picks the defaults. → §PB113
 
 ## Done when — PB90
 

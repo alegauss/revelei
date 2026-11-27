@@ -80,7 +80,15 @@ say.
 a PNG or JPEG) and prints its path, or with `--json` a line such as
 `{"file":"C:\\out\\fox.png","seed":42,"model":"z-image-turbo","width":1024,"height":1024,"seconds":14.2,"model_in_ram":false,"vae_tiling":false}`.
 Without `--model` it uses the first installed generation model; without `--seed`, a new one, which
-the answer gives. The size is in multiples of 16, 1024x1024 by default. Progress goes to stderr, one
+the answer gives. The size is in multiples of 16, 1024x1024 by default.
+
+`--upscale 2|4` (on `generate`, `edit` and `reframe`) runs Real-ESRGAN, the upscaler the installer
+ships, on the result after the generation engine has exited and freed its video memory; for
+`reframe`, the model's margins are also upscaled before the original is put back when the frame is
+larger than what the model drew, so they are as sharp as the original beside them. A `--size` past
+about 1.5 megapixels without `--upscale`, such as 2560x1440, is generated at half (or a quarter)
+of it and upscaled to it, since the models degrade above the size they were trained for. With
+`--json` the answer also names `model_width`, `model_height` and the `upscaler`. Progress goes to stderr, one
 line per step. `models` lists the installed generation models and how each runs on this PC.
 
 `generate`, `edit` and `reframe` refuse a missing model with its name and download nothing. Ctrl+C

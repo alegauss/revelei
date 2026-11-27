@@ -70,6 +70,7 @@ public sealed class CliTests : IDisposable
     [InlineData("reframe", "--seam-blend", "7")]
     [InlineData("reframe", "--harmonise", "0.9")]
     [InlineData("reframe", "--via", "kontext")]
+    [InlineData("generate", "--upscale", "3")]
     public async Task ARequestThatDoesNotReadIsRefusedWithTwo(params string[] args) => Assert.Equal(2, (await Run(args)).Code);
 
     [Fact]
@@ -117,6 +118,70 @@ public sealed class CliTests : IDisposable
         Assert.Equal(0, code);
         using JsonDocument answer = JsonDocument.Parse(stdout);
         Assert.Equal((171, 96), (answer.RootElement.GetProperty("width").GetInt32(), answer.RootElement.GetProperty("height").GetInt32()));
+    }
+
+    [Fact]
+    public async Task UpscaleRunsRealEsrganOnTheResultAndTheAnswerNamesBothSizes()
+    {
+        // PB111: the UI cases' stand-in Real-ESRGAN, which scales by its factor.
+        StageUpscalers();
+        string file = Path.Combine(root, "big.png");
+
+        (int code, string stdout, string stderr) = await Run("generate", "--prompt", "A red fox", "--out", file, "--size", "128x64", "--upscale", "2", "--models", Models, "--engine", "fake", "--steps", "2", "--json");
+
+        Assert.Equal(0, code);
+        using JsonDocument answer = JsonDocument.Parse(stdout);
+        Assert.Equal((256, 128, 128, 64), (answer.RootElement.GetProperty("width").GetInt32(), answer.RootElement.GetProperty("height").GetInt32(), answer.RootElement.GetProperty("model_width").GetInt32(), answer.RootElement.GetProperty("model_height").GetInt32()));
+        Assert.Equal("realesrgan-x2plus", answer.RootElement.GetProperty("upscaler").GetString());
+        Assert.Contains("upscaling 128x64 by 2", stderr, StringComparison.Ordinal);
+        Assert.Equal((256, 128), (ImageDecoder.Decode(file).Width, ImageDecoder.Decode(file).Height));
+    }
+
+    [Fact]
+    public async Task ASizePastWhatTheModelWasTrainedForIsGeneratedSmallerAndUpscaledToIt()
+    {
+        StageUpscalers();
+
+        (int code, string stdout, _) = await Run("generate", "--prompt", "A red fox", "--out", Path.Combine(root, "wide.png"), "--size", "2560x1440", "--models", Models, "--engine", "fake", "--steps", "1", "--json");
+
+        Assert.Equal(0, code);
+        using JsonDocument answer = JsonDocument.Parse(stdout);
+        Assert.Equal((2560, 1440, 1280, 720), (answer.RootElement.GetProperty("width").GetInt32(), answer.RootElement.GetProperty("height").GetInt32(), answer.RootElement.GetProperty("model_width").GetInt32(), answer.RootElement.GetProperty("model_height").GetInt32()));
+    }
+
+    [Fact]
+    public async Task UpscaleWithoutItsModelIsRefusedBeforeAnythingRuns()
+    {
+        (int code, _, string stderr) = await Run("generate", "--prompt", "A red fox", "--out", Path.Combine(root, "x.png"), "--upscale", "4", "--models", Models, "--engine", "fake");
+
+        Assert.Equal(2, code);
+        Assert.StartsWith("--upscale 4 needs realesrgan-x4plus", stderr, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AReframeIsUpscaledAfterTheOriginalIsPutBack()
+    {
+        StageUpscalers();
+        string image = Solid("portrait.png", 64, 96);
+
+        (int code, string stdout, _) = await Run("reframe", "--image", image, "--aspect", "16:9", "--prompt", "a painted field", "--upscale", "2", "--out", Path.Combine(root, "wide.png"), "--models", Models, "--engine", "fake", "--steps", "2", "--json");
+
+        Assert.Equal(0, code);
+        using JsonDocument answer = JsonDocument.Parse(stdout);
+        Assert.Equal((342, 192), (answer.RootElement.GetProperty("width").GetInt32(), answer.RootElement.GetProperty("height").GetInt32()));
+    }
+
+    private void StageUpscalers()
+    {
+        foreach (string model in (string[])["realesrgan-x2plus", "realesrgan-x4plus"])
+        {
+            string from = Path.Combine(Repository.Root, "cases", "fixtures", "models", model);
+            Directory.CreateDirectory(Path.Combine(Models, model));
+            foreach (string file in Directory.GetFiles(from))
+            {
+                File.Copy(file, Path.Combine(Models, model, Path.GetFileName(file)));
+            }
+        }
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using System.Text.Json;
 using Revelei.Generation;
 using Revelei.Imaging;
 using Revelei.Inference;
+using Revelei.Inference.Pipelines;
 
 namespace Revelei.Cli;
 
@@ -39,6 +40,7 @@ internal static class Cli
           revelei-cli reframe --image <file> --aspect <W>:<H> --out <file.png> [--anchor centre|left|right|top|bottom]
                               [--prompt <text>] [--no-caption] [--seam-band <0.01..0.5>] [--seam-init mirror|noise|clamp]
                               [--seam-match on|off] [--seam-blend membrane|feather] [--harmonise <0.05..0.6>] [--via fill|edit]
+          generate, edit and reframe also take [--upscale 2|4]
                               [and generate's options]
           revelei-cli models [--available] [--models <folder>] [--manifest <file>] [--json]
           revelei-cli models download <name> [--quantisation <q>] [--models <folder>] [--manifest <file>] [--json]
@@ -375,6 +377,30 @@ internal static class Cli
         long seed = options.Seed ?? Random.Shared.NextInt64(0, int.MaxValue);
         RgbaImage? original = options.Image is { } path ? ImageDecoder.Decode(path) : null;
         (int width, int height) = edits && !options.Sized ? (Round16(original!.Width), Round16(original.Height)) : (options.Width, options.Height);
+
+        // PB111: a size past what the model was trained for is generated smaller and upscaled to it.
+        bool mayUpscale = options.Upscale is not null || (!reframes && options.Sized && (long)width * height > AutoUpscaleAbove);
+        using ModelLibrary? upscalers = mayUpscale ? new([Options.BundledModels, options.ModelsFolder], ProviderDetector.Detect(ProviderPreference.DirectML)) : null;
+        int? factor = options.Upscale;
+        (int Width, int Height)? final = null;
+        if (factor is null && !reframes && options.Sized && (long)width * height > AutoUpscaleAbove)
+        {
+            int chosen = (long)width * height > 4 * AutoUpscaleAbove ? 4 : 2;
+            if (UpscaleVariant(upscalers, chosen) is not null)
+            {
+                (factor, final) = (chosen, (width, height));
+                (width, height) = (Round16(width / chosen), Round16(height / chosen));
+            }
+            else
+            {
+                await stderr.WriteLineAsync($"{Upscale.ModelFor(chosen)} is not installed, so {width}x{height} is generated directly, beyond the size the model was trained for.").ConfigureAwait(false);
+            }
+        }
+        else if (factor is { } asked && UpscaleVariant(upscalers, asked) is null)
+        {
+            return await RefuseAsync(stderr, $"--upscale {asked} needs {Upscale.ModelFor(asked)}, which is in neither {Options.BundledModels} nor {options.ModelsFolder}. Download it from Revelei's Models panel.").ConfigureAwait(false);
+        }
+
         GenerationRequest request = new(
             model.Transformer, model.TextEncoder, model.Vae, prompt, width, height,
             options.Steps ?? model.Defaults.Steps, options.Guidance ?? model.Defaults.Guidance, seed, model.Verdict?.Fit == Fit.RunsSlower, options.Negative)
@@ -387,22 +413,55 @@ internal static class Cli
             References = edits && options.References.Count > 0 ? options.References : null,
         };
 
-        await using GenerationClient client = new(Path.Combine(AppContext.BaseDirectory, "Revelei.Generation.Host.exe"), engine);
         Progress<GenerationProgress> progress = new(p => stderr.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{p.Stage.ToString().ToLowerInvariant()} {p.Step}/{p.Steps}")));
         Progress<string> notices = new(stderr.WriteLine);
         Stopwatch clock = Stopwatch.StartNew();
         try
         {
-            (RgbaImage image, GenerationRequest used) = verb == "reframe"
-                ? (await Reframe.ExtendAsync(client, request, original!, Reframe.Plan(original!.Width, original.Height, options.Aspect!.Value.Width, options.Aspect.Value.Height, options.Anchor, options.Seam), cancellation).ConfigureAwait(false), request)
-                : await FittingGeneration.GenerateAsync(client, request, new GenerationFits(GenerationFits.DefaultPath), notices, progress, cancellation).ConfigureAwait(false);
+            ReframePlan? plan = reframes ? Reframe.Plan(original!.Width, original.Height, options.Aspect!.Value.Width, options.Aspect.Value.Height, options.Anchor, options.Seam) : null;
+            RgbaImage image;
+            GenerationRequest used;
+            await using (GenerationClient client = new(Path.Combine(AppContext.BaseDirectory, "Revelei.Generation.Host.exe"), engine))
+            {
+                (image, used) = plan is not null
+                    ? (await Reframe.MarginsAsync(client, request, original!, plan, cancellation).ConfigureAwait(false), request)
+                    : await FittingGeneration.GenerateAsync(client, request, new GenerationFits(GenerationFits.DefaultPath), notices, progress, cancellation).ConfigureAwait(false);
+            }
+
+            // PB111: the host has exited, so its video memory is free for Real-ESRGAN.
+            (int Width, int Height) generatedSize = (image.Width, image.Height);
+            if (plan is not null)
+            {
+                // Margins drawn at the model's size and stretched to the frame are what made them soft
+                // beside the original; they are upscaled first when the frame is larger than the canvas.
+                if (factor is not null && plan.Width > plan.ModelWidth * 1.1)
+                {
+                    int sharpen = plan.Width > plan.ModelWidth * 2 ? 4 : 2;
+                    if (UpscaleVariant(upscalers, sharpen) is { } margin)
+                    {
+                        image = RunUpscale(upscalers, image, sharpen, margin, stderr);
+                    }
+                }
+
+                image = Reframe.Compose(original!, image, plan);
+            }
+
+            if (factor is { } by)
+            {
+                image = RunUpscale(upscalers, image, by, UpscaleVariant(upscalers, by)!, stderr);
+                if (final is { } exact && (image.Width, image.Height) != exact)
+                {
+                    image = ImageResampler.Resize(image, exact.Width, exact.Height);
+                }
+            }
+
             string file = Path.GetFullPath(options.Out!);
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             GenerationParameters made = new(prompt, options.Negative, model.Name, model.Quantisation, image.Width, image.Height, used.Steps, used.Guidance, seed);
             ImageEncoder.Save(image, file, new EncodeOptions(ImageEncoder.FormatFor(file) ?? ImageFormat.Png, Parameters: made));
             double seconds = Math.Round(clock.Elapsed.TotalSeconds, 1);
             await stdout.WriteLineAsync(options.Json
-                ? JsonSerializer.Serialize(new { File = file, Seed = seed, Model = model.Name, Width = image.Width, Height = image.Height, Seconds = seconds, ModelInRam = used.Offload, VaeTiling = used.VaeTiling, Passes = verb == "reframe" && options.Seam.Harmonise is not null ? 2 : 1 }, Json)
+                ? JsonSerializer.Serialize(new { File = file, Seed = seed, Model = model.Name, Width = image.Width, Height = image.Height, Seconds = seconds, ModelInRam = used.Offload, VaeTiling = used.VaeTiling, Passes = verb == "reframe" && options.Seam.Harmonise is not null ? 2 : 1, ModelWidth = generatedSize.Width, ModelHeight = generatedSize.Height, Upscaler = factor is { } u ? Upscale.ModelFor(u) : null }, Json)
                 : file).ConfigureAwait(false);
             return Ok;
         }
@@ -411,11 +470,26 @@ internal static class Cli
             await stderr.WriteLineAsync("Cancelled.").ConfigureAwait(false);
             return Cancelled;
         }
-        catch (Exception failure) when (failure is GenerationFailedException or GenerationOutOfMemoryException or IOException)
+        catch (Exception failure) when (failure is GenerationFailedException or GenerationOutOfMemoryException or IOException or InvalidDataException)
         {
             await stderr.WriteLineAsync(failure.Message).ConfigureAwait(false);
             return Failed;
         }
+    }
+
+    /// <summary>PB111: past this many pixels, a --size without --upscale is generated smaller and upscaled to it.</summary>
+    internal const long AutoUpscaleAbove = 1536L * 1024;
+
+    // The best variant of the upscaler on disk: FP32 downloaded, else the installer's FP16.
+    private static string? UpscaleVariant(ModelLibrary? library, int factor) =>
+        library is null ? null : UpscaleVariants.FirstOrDefault(v => library.Has(Upscale.ModelFor(factor), v));
+
+    private static readonly string[] UpscaleVariants = ["fp32", "fp16", "int8"];
+
+    private static RgbaImage RunUpscale(ModelLibrary? library, RgbaImage image, int factor, string variant, TextWriter stderr)
+    {
+        stderr.WriteLine(string.Create(CultureInfo.InvariantCulture, $"upscaling {image.Width}x{image.Height} by {factor} with {Upscale.ModelFor(factor)} {variant}"));
+        return Upscale.Run(library!, image, factor, variant);
     }
 
     // The engine takes sizes in multiples of 16.
