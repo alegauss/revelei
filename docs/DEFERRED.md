@@ -37,3 +37,4 @@
 ## Block K — Reframe that matches Ideogram
 
 - ⏸ **PB106** (deps: PB104 ✅) (from: jogarei) **No fill model is in the catalog, so reframe runs on text-to-image and leaves a hard seam on each side** — set aside (Needs owner's HF license, a desk): FLUX.1 Fill pinned in generation-sources.json, the engine checked to load it, and the app asking for the token. → §PB106
+- ⏸ **PB107** (deps: —) (from: jogarei) **Reframe with no prompt fills the margins with an unrelated photo, a street or a car park around the art** — set aside (Owner publishes a captioner): A local captioner (Florence-2, ONNX) writes the description when --prompt is empty, and --json returns it. → §PB107

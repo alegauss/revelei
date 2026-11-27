@@ -24,13 +24,12 @@
 
 ## Block K — Reframe that matches Ideogram
 
-- ⏳ **PB107** (deps: —) (from: jogarei) **Reframe with no prompt fills the margins with an unrelated photo, a street or a car park around the art** — A local captioner (Florence-2, ONNX) writes the description when --prompt is empty, and --json returns it. → §PB107
 - 📋 **PB108** (deps: —) (from: jogarei) **Even with a prompt, a reframe shows a straight seam where the original ends and the sides come out near-mirrored** — A 4% band, an edge-clamped init and a narrow feather leave a line no matter which model paints the margins. → §PB108
 - 📋 **PB109** (deps: —) (from: jogarei) **Reframed margins differ from the original in light, grain and sharpness, so the frame reads as two pictures** — One low-strength pass over the composed frame lets the model see it whole, the cheap fix where no fill model fits. → §PB109
 - 📋 **PB110** (deps: PB104 ✅) (from: jogarei) **Reframe cannot run through an edit model with a reference image, so FLUX.2 klein and Kontext go untried** — Edit models keep a reference's style while changing the frame, and FLUX.2 klein is already in the catalog. → §PB110
 - 📋 **PB111** (deps: —) (from: jogarei) **Reframe always generates near one megapixel and generate degrades above it, so margins are scaled up beside crisp art** — Ideogram returns 2560x1440, and Revelei already ships Real-ESRGAN to close the gap. → §PB111
 - 📋 **PB112** (deps: —) (from: jogarei) **With another program holding video memory, generation fails with exit 3 and never says memory is the cause** — Four of five Jogarei jobs failed in seconds while a TTS app held 7 GB; generate's retry missed the engine's words and reframe has none. → §PB112
-- 📋 **PB113** (deps: PB106 ✅, PB107 ⏳, PB108, PB109, PB110, PB111) (from: jogarei) **Whether a reframe beats Ideogram is judged by eye over hand-run jobs, so no default is backed by a measurement** — A fixed set run over every model, prompt and seam option, scored beside Ideogram, picks the defaults. → §PB113
+- 📋 **PB113** (deps: PB106 ✅, PB107 ✅, PB108, PB109, PB110, PB111) (from: jogarei) **Whether a reframe beats Ideogram is judged by eye over hand-run jobs, so no default is backed by a measurement** — A fixed set run over every model, prompt and seam option, scored beside Ideogram, picks the defaults. → §PB113
 
 ## Done when — PB90
 
