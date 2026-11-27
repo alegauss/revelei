@@ -11,7 +11,8 @@ namespace Revelei.Cli;
 /// PB97: generation without a window. A script asks for an image and gets the file back, the way
 /// Jogarei TV's pipeline runs VoiceStudio's CLI: the answer on stdout (a line, or JSON with
 /// --json), progress on stderr, and an exit code that tells a refused request from a failed run
-/// from a cancelled one. A missing model is a refusal that names it, never a download.
+/// from a cancelled one. A missing model is a refusal that names it, never a download: PB105's
+/// models download is the one command that fetches.
 /// docs/COMMAND-LINE.md describes it beside the app's flags.
 /// </summary>
 internal static class Cli
@@ -37,8 +38,17 @@ internal static class Cli
                            [--strength <0..1>] [and generate's options]
           revelei-cli reframe --image <file> --aspect <W>:<H> --out <file.png> [--anchor centre|left|right|top|bottom]
                               [--prompt <text>] [and generate's options]
-          revelei-cli models [--models <folder>] [--json]
+          revelei-cli models [--available] [--models <folder>] [--manifest <file>] [--json]
+          revelei-cli models download <name> [--quantisation <q>] [--models <folder>] [--manifest <file>] [--json]
         """;
+
+    // Tests stand these in for the network, the GPUs and the package; each flows only through its own awaits.
+    internal static readonly AsyncLocal<HttpMessageHandler?> Network = new();
+    internal static readonly AsyncLocal<IReadOnlyList<GpuAdapter>?> Adapters = new();
+    internal static readonly AsyncLocal<bool?> Packaged = new();
+
+    /// <summary>PCI vendor id of NVIDIA, the only GPUs the CUDA engine runs on (PB99).</summary>
+    private const uint Nvidia = 0x10DE;
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower, WriteIndented = false };
 
@@ -58,13 +68,29 @@ internal static class Cli
             return await RefuseAsync(stderr, Usage).ConfigureAwait(false);
         }
 
-        if (!Options.TryParse(args.Skip(1).ToArray(), out Options? options, out string? error))
+        // PB105: models download <name> takes the name before its flags.
+        string[] flags = [.. args.Skip(1)];
+        string? download = null;
+        if (args[0] == "models" && flags is ["download", ..])
+        {
+            if (flags is not ["download", { } name, ..] || name.StartsWith("--", StringComparison.Ordinal))
+            {
+                return await RefuseAsync(stderr, $"models download needs a model's name; revelei-cli models --available lists them.\n{Usage}").ConfigureAwait(false);
+            }
+
+            download = name;
+            flags = flags[2..];
+        }
+
+        if (!Options.TryParse(flags, out Options? options, out string? error))
         {
             return await RefuseAsync(stderr, $"{error}\n{Usage}").ConfigureAwait(false);
         }
 
         return args[0] switch
         {
+            "models" when download is not null => await DownloadAsync(download, options!, stdout, stderr, cancellation).ConfigureAwait(false),
+            "models" when options!.Available => await AvailableAsync(options, stdout, stderr).ConfigureAwait(false),
             "models" => await ModelsAsync(options!, stdout).ConfigureAwait(false),
             "generate" or "edit" or "reframe" => await MakeAsync(args[0], options!, stdout, stderr, cancellation).ConfigureAwait(false),
             _ => await RefuseAsync(stderr, $"Unknown command {args[0]}.\n{Usage}").ConfigureAwait(false),
@@ -88,6 +114,160 @@ internal static class Cli
         }
 
         return Ok;
+    }
+
+    private static bool IsPackaged => Packaged.Value ?? PackageIdentity.IsPackaged;
+
+    // PB105: --manifest's catalog or the embedded one, as listed; what this build offers of it is
+    // ForBuild's (PB92). Null, with the reason written, when --manifest does not read.
+    private static async Task<ModelManifest?> CatalogAsync(Options options, TextWriter stderr)
+    {
+        try
+        {
+            return options.Manifest is { } file ? ModelManifest.Parse(await File.ReadAllTextAsync(file).ConfigureAwait(false), loopback: true) : ModelDownloads.Embedded;
+        }
+        catch (InvalidDataException refused)
+        {
+            await stderr.WriteLineAsync($"--manifest {options.Manifest}: {refused.Message}").ConfigureAwait(false);
+            return null;
+        }
+    }
+
+    private static bool HasNvidia() => (Adapters.Value ?? GpuAdapters.Enumerate()).Any(a => a.VendorId == Nvidia);
+
+    // What a script can download for generation: the diffusion models, and an engine only where it can run.
+    private static IEnumerable<ManifestModel> Offered(ModelManifest catalog) =>
+        catalog.Models.Where(m => m.Kind == ModelKind.Diffusion || (m.Kind == ModelKind.Engine && HasNvidia()));
+
+    // PB105: models --available, every quantisation with its size and how it would run here.
+    private static async Task<int> AvailableAsync(Options options, TextWriter stdout, TextWriter stderr)
+    {
+        if (await CatalogAsync(options, stderr).ConfigureAwait(false) is not { } listed)
+        {
+            return Refused;
+        }
+
+        ModelManifest catalog = listed.ForBuild(IsPackaged);
+        MachineProfile machine = MachineProfile.Measure(options.ModelsFolder);
+        HashSet<string> offered = [.. Offered(catalog).Select(m => m.Name)];
+        ModelCard[] cards = [.. ModelCards.Build(catalog, options.ModelsFolder, null, machine).Where(c => offered.Contains(c.Name))];
+        if (options.Json)
+        {
+            await stdout.WriteLineAsync(JsonSerializer.Serialize(
+                cards.Select(c => new
+                {
+                    c.Name,
+                    c.Title,
+                    Kind = catalog.Model(c.Name)!.Kind.ToString().ToLowerInvariant(),
+                    c.Installed,
+                    Recommended = c.Quantisation,
+                    c.License,
+                    c.NonCommercial,
+                    Quantisations = (c.Choices ?? []).Select(q => new { q.Quantisation, Bytes = q.DownloadBytes, Fit = q.Verdict.Fit.ToString(), q.Verdict.Reason }),
+                }),
+                Json)).ConfigureAwait(false);
+            return Ok;
+        }
+
+        foreach (ModelCard card in cards)
+        {
+            foreach (QuantisationChoice choice in card.Choices ?? [])
+            {
+                string marks = (choice.Recommended ? "\trecommended" : string.Empty) + (card.Installed && card.Quantisation == choice.Quantisation ? "\tinstalled" : string.Empty);
+                await stdout.WriteLineAsync($"{card.Name}\t{choice.Quantisation}\t{HardwareFit.SizeText(choice.DownloadBytes)}\t{HardwareFit.Words(choice.Verdict.Fit)}{marks}").ConfigureAwait(false);
+            }
+        }
+
+        return Ok;
+    }
+
+    // PB105: models download, through the same calls as the app's Models panel: shared files by
+    // SHA-256, .part resume, retries, the free-space check and installed.json last, under the models
+    // folder's lock so the app and the CLI never write one .part at once.
+    private static async Task<int> DownloadAsync(string name, Options options, TextWriter stdout, TextWriter stderr, CancellationToken cancellation)
+    {
+        if (await CatalogAsync(options, stderr).ConfigureAwait(false) is not { } listedCatalog)
+        {
+            return Refused;
+        }
+
+        ModelManifest catalog = listedCatalog.ForBuild(IsPackaged);
+        if (catalog.Model(name) is not { } model)
+        {
+            return await RefuseAsync(stderr, listedCatalog.Model(name)?.Kind == ModelKind.Engine
+                ? $"{name} is code, which a Store install may not download; generation runs on the Vulkan engine it carries."
+                : $"The catalog lists no {name}. revelei-cli models --available lists what it offers.").ConfigureAwait(false);
+        }
+
+        if (model.Kind == ModelKind.Engine && !HasNvidia())
+        {
+            return await RefuseAsync(stderr, $"{name} runs on NVIDIA GPUs, and this PC has none; generation stays on the bundled Vulkan engine.").ConfigureAwait(false);
+        }
+
+        IReadOnlyDictionary<string, ManifestQuantisation> listed = model.Quantisations ?? new Dictionary<string, ManifestQuantisation>();
+        string? quantisation = options.Quantisation
+            ?? (model.Kind == ModelKind.Diffusion ? HardwareFit.Recommend(model, MachineProfile.Measure(options.ModelsFolder))?.Quantisation : listed.Keys.FirstOrDefault());
+        if (quantisation is null)
+        {
+            return await RefuseAsync(stderr, $"No quantisation of {name} fits this PC; pass --quantisation to download one anyway ({string.Join(", ", listed.Keys)}).").ConfigureAwait(false);
+        }
+
+        if (!listed.ContainsKey(quantisation))
+        {
+            return await RefuseAsync(stderr, $"The catalog lists no {quantisation} of {name}; it lists {string.Join(", ", listed.Keys)}.").ConfigureAwait(false);
+        }
+
+        using HttpClient http = Network.Value is { } handler ? new(handler, disposeHandler: false) : new();
+        http.Timeout = Timeout.InfiniteTimeSpan;
+        LineProgress progress = new(stderr);
+        try
+        {
+            using DownloadLock folder = await DownloadLock.AcquireAsync(options.ModelsFolder, () => stderr.WriteLine(DownloadLock.Waiting), cancellation).ConfigureAwait(false);
+            DownloadResult result = model.Kind switch
+            {
+                ModelKind.Engine => await ModelDownloads.DownloadEngineAsync(http, catalog, options.ModelsFolder, name, quantisation, progress, cancellation).ConfigureAwait(false),
+                ModelKind.Diffusion => await ModelDownloads.DownloadPartsAsync(http, catalog, options.ModelsFolder, name, quantisation, progress, cancellation).ConfigureAwait(false),
+                _ => await ModelDownloads.DownloadAsync(http, catalog, options.ModelsFolder, progress, cancellation, models: [name]).ConfigureAwait(false),
+            };
+            string where = Path.GetFullPath(Path.Combine(options.ModelsFolder, name));
+            await stdout.WriteLineAsync(options.Json
+                ? JsonSerializer.Serialize(new { Model = name, Quantisation = quantisation, Folder = where, result.Fetched, result.Present }, Json)
+                : where).ConfigureAwait(false);
+            return Ok;
+        }
+        catch (OperationCanceledException)
+        {
+            await stderr.WriteLineAsync("Cancelled. The .part files stay, and the next download goes on from there.").ConfigureAwait(false);
+            return Cancelled;
+        }
+        catch (Exception failure) when (failure is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            await stderr.WriteLineAsync(failure.Message).ConfigureAwait(false);
+            return Failed;
+        }
+    }
+
+    /// <summary>
+    /// PB105: a download's progress as lines on stderr, one per file and per whole percent, told
+    /// in order on the downloading thread rather than posted as <see cref="Progress{T}"/> does.
+    /// </summary>
+    private sealed class LineProgress(TextWriter stderr) : IProgress<DownloadProgress>
+    {
+        private string? file;
+        private long percent = -1;
+        private DownloadStage stage;
+
+        public void Report(DownloadProgress value)
+        {
+            long now = value.Total == 0 ? 100 : value.Done * 100 / value.Total;
+            if (value.File == file && now == percent && value.Stage == stage)
+            {
+                return;
+            }
+
+            (file, percent, stage) = (value.File, now, value.Stage);
+            stderr.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{value.Stage.ToString().ToLowerInvariant()} {value.File} {now}%"));
+        }
     }
 
     // generate, edit and reframe: the same checks, the same model and engine, one request each.
@@ -127,8 +307,8 @@ internal static class Cli
         if (model is null)
         {
             return await RefuseAsync(stderr, options.Model is { } missing
-                ? $"{missing} is not installed in {options.ModelsFolder}. Download it from Revelei's Models panel."
-                : $"No generation model is installed in {options.ModelsFolder}. Download one from Revelei's Models panel.").ConfigureAwait(false);
+                ? $"{missing} is not installed in {options.ModelsFolder}. Download it with revelei-cli models download {missing}, or from Revelei's Models panel."
+                : $"No generation model is installed in {options.ModelsFolder}. revelei-cli models --available lists them, and models download <name> fetches one.").ConfigureAwait(false);
         }
 
         if (model.Verdict is { Fit: Fit.DoesNotFit } refused)

@@ -259,32 +259,6 @@ the embedded one (`models-manifest.json`) covers new ones.
 
 ## Block K — Reframe that matches Ideogram
 
-### §PB105 Downloads from revelei-cli
-
-`revelei-cli` refuses a missing model by name and downloads nothing
-(docs/COMMAND-LINE.md). A script that wants a file back, such as Jogarei's
-`tv-thumbnail.mjs` through polyweave, then needs a person to open the app, find Create's
-Models panel and wait for the download before the script can run. The CUDA engine (PB99)
-has the same gap: the CLI prefers `<models>\engine-cuda12` but cannot fetch it, so on an
-NVIDIA card a scripted run stays on Vulkan, which the PB77 spike measured 12 times
-slower at 1024 px.
-
-What it takes:
-
-- `revelei-cli models download <name> [--quantisation q] [--models folder] [--json]`, through
-  the same `ModelDownloads.DownloadPartsAsync` the app uses: shared files by SHA-256,
-  `.part` resume, retries, the free-space check, and `installed.json` written last.
-- `revelei-cli models download engine-cuda12` on a machine with an NVIDIA adapter.
-- Progress on stderr, one line per file and per percent, and the final record on stdout with
-  `--json`; Ctrl+C keeps the `.part` files.
-- `models --available` lists what the catalog offers and the hardware verdict, so a script
-    can pick a quantisation before it downloads.
-- Tests: a packaged build and a machine with no NVIDIA adapter refuse `engine-cuda12` with
-  the reason, and a lock keeps the CLI and the app from writing the same `.part` file.
-
-Measured on 2026-11-27 with the Vulkan engine on an RTX 4060: 64 to 204 s for a 1280x720
-image with Z-Image Turbo q4_k.
-
 ### §PB106 FLUX.1 Fill for reframe
 
 PB95 taught the loader two text encoders and PB96 built reframe for a fill model, but

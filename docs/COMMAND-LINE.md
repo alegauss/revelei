@@ -40,7 +40,8 @@ revelei-cli edit --image <file> --prompt <text> --out <file.png> [--mask <file>]
                  [--strength <0..1>] [and generate's options]
 revelei-cli reframe --image <file> --aspect <W>:<H> --out <file.png> [--anchor centre|left|right|top|bottom]
                     [--prompt <text>] [and generate's options]
-revelei-cli models [--models <folder>] [--json]
+revelei-cli models [--available] [--models <folder>] [--manifest <file>] [--json]
+revelei-cli models download <name> [--quantisation <q>] [--models <folder>] [--manifest <file>] [--json]
 ```
 
 The installer puts it beside `Revelei.exe`.
@@ -59,12 +60,33 @@ Without `--model` it uses the first installed generation model; without `--seed`
 the answer gives. The size is in multiples of 16, 1024x1024 by default. Progress goes to stderr, one
 line per step. `models` lists the installed generation models and how each runs on this PC.
 
-A missing model is refused with its name; nothing is downloaded. Ctrl+C stops the run after the
-engine's current step.
+`generate`, `edit` and `reframe` refuse a missing model with its name and download nothing. Ctrl+C
+stops the run after the engine's current step.
+
+### Downloading a model
+
+`models --available` lists what the catalog offers for generation: each model and quantisation
+with its download size and how it would run on this PC, the recommended one marked. The CUDA
+engine, `engine-cuda12`, is listed only on a PC with an NVIDIA GPU.
+
+`models download <name>` fetches one into the models folder, the same way the app's Models panel
+does: each file is checked against its size and SHA-256, a file two models share is downloaded
+once, and an interrupted download resumes where it stopped. Without `--quantisation` it takes the
+one recommended for this PC. Progress goes to stderr, one line per file and per percent; the
+answer is the model's folder, or with `--json` a line such as
+`{"model":"z-image-turbo","quantisation":"q4_k","folder":"C:\\...\\models\\z-image-turbo","fetched":3,"present":0}`.
+Ctrl+C stops it and keeps what arrived, and the next download goes on from there.
+
+Only one download runs into a models folder at a time: while the app downloads into it, the CLI
+says so and waits, and the app waits for the CLI the same way.
+
+`models download engine-cuda12` is refused on a PC without an NVIDIA GPU, and in the Microsoft
+Store's package, which may not download code. `--manifest` reads another catalog file, as the app's
+flag of the same name does.
 
 | Exit code | Meaning |
 | --- | --- |
-| 0 | The file was written, or the list printed. |
-| 2 | Refused before anything ran: an option that does not read, a missing model, a prompt the safety check refuses, or no engine. |
-| 3 | The engine ran and failed, including running out of memory after every retry. |
+| 0 | The file was written, the list printed, or the model downloaded. |
+| 2 | Refused before anything ran: an option that does not read, a missing model, a model or quantisation the catalog does not list, an engine this PC cannot run, a prompt the safety check refuses, or no engine. |
+| 3 | The engine ran and failed, including running out of memory after every retry, or a download failed. |
 | 4 | Cancelled with Ctrl+C. |

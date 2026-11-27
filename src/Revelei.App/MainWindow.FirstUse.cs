@@ -254,6 +254,7 @@ public partial class MainWindow
             RefreshOperations();
             await DownloadGate.WaitAsync(token).ConfigureAwait(true);
             entered = true;
+            using DownloadLock folder = await DownloadLock.AcquireAsync(Options.ModelsFolder, null, token).ConfigureAwait(true);
             card.Stage = FirstUseStage.Downloading;
             RefreshOperations();
             Progress<DownloadProgress> progress = new(p =>

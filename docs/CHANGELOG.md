@@ -131,3 +131,4 @@
 ## Block K — Reframe that matches Ideogram
 
 - ✅ **PB104** (from: jogarei) **The embedded catalog lists no generation model, so no install can download one from the app or the CLI** — The embedded catalog lists the three generation models, so a fresh install offers them in Models and Create with no signed catalog (design recorded in `scripts/build-manifest.py`).
+- ✅ **PB105** (from: jogarei) **revelei-cli cannot download a model or the CUDA engine, so a script waits on a person in the app** — revelei-cli models download fetches a model or the engine as the app does, --available lists verdicts, and a folder lock keeps the two apart (design recorded in `docs/COMMAND-LINE.md`).

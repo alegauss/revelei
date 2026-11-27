@@ -73,6 +73,7 @@ public partial class MainWindow
             }
 
             entered = true;
+            using DownloadLock folder = await DownloadLock.AcquireAsync(Options.ModelsFolder, () => DownloadStatus.Text = DownloadLock.Waiting, downloading.Token).ConfigureAwait(true);
             DownloadStatus.Text = "Connecting…";
             Progress<DownloadProgress> progress = new(p =>
             {

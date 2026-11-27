@@ -219,6 +219,8 @@ public partial class MainWindow
         await DownloadGate.WaitAsync(token).ConfigureAwait(true);
         try
         {
+            // PB105: and for revelei-cli, which downloads into the same folder from another process.
+            using DownloadLock folder = await DownloadLock.AcquireAsync(Options.ModelsFolder, () => shownCards.GetValueOrDefault(item.Model)?.ShowProgress(DownloadLock.Waiting), token).ConfigureAwait(true);
             Progress<DownloadProgress> progress = new(p => shownCards.GetValueOrDefault(item.Model)?.ShowProgress(DownloadText.Line(p)));
             ManifestModel model = Manifest.Model(item.Model) ?? throw new InvalidDataException($"The catalog no longer lists {item.Model}.");
             if (model.Kind == ModelKind.Engine)

@@ -1,10 +1,11 @@
 using System.Runtime.InteropServices;
 
-namespace Revelei.App;
+namespace Revelei.Inference;
 
 /// <summary>
 /// PB90: whether this process runs inside the Microsoft Store's MSIX package. Asked of the process
 /// at run time, never set by a build flag, so the exe the tests run is the one both packages ship.
+/// PB105: here rather than in the app, so revelei-cli drops engines from its catalog the same way.
 /// </summary>
 /// <remarks>
 /// Inside a package, %LOCALAPPDATA% reads fall through to the real folder while writes land in the

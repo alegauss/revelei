@@ -1,3 +1,5 @@
+using Revelei.Inference;
+
 namespace Revelei.App.Tests;
 
 /// <summary>

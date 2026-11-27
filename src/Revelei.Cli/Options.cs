@@ -2,14 +2,23 @@ using System.Globalization;
 
 namespace Revelei.Cli;
 
-/// <summary>PB97: a command's flags, every one taking a value after a space, except --json.</summary>
+/// <summary>PB97: a command's flags, every one taking a value after a space, except --json and --available.</summary>
 internal sealed record Options
 {
     private static readonly string[] Valued =
     [
         "--prompt", "--out", "--model", "--seed", "--steps", "--guidance", "--size", "--negative", "--models", "--engine",
-        "--image", "--mask", "--reference", "--strength", "--aspect", "--anchor",
+        "--image", "--mask", "--reference", "--strength", "--aspect", "--anchor", "--quantisation", "--manifest",
     ];
+
+    /// <summary>PB105: models download: which quantisation, or null for the one this PC runs best.</summary>
+    public string? Quantisation { get; private init; }
+
+    /// <summary>PB105: a catalog file to read instead of the embedded one, as the app's --manifest (PB59).</summary>
+    public string? Manifest { get; private init; }
+
+    /// <summary>PB105: models: list what the catalog offers, not what is installed.</summary>
+    public bool Available { get; private init; }
 
     /// <summary>edit and reframe: the picture to start from.</summary>
     public string? Image { get; private init; }
@@ -104,6 +113,12 @@ internal sealed record Options
                 continue;
             }
 
+            if (flag == "--available")
+            {
+                read = read with { Available = true };
+                continue;
+            }
+
             if (!Valued.Contains(flag, StringComparer.Ordinal))
             {
                 error = $"Unknown option {flag}.";
@@ -125,6 +140,8 @@ internal sealed record Options
                 "--negative" => read with { Negative = value },
                 "--models" => read with { ModelsFolder = value },
                 "--engine" => read with { Engine = value },
+                "--quantisation" => read with { Quantisation = value },
+                "--manifest" => File.Exists(value) ? read with { Manifest = value } : null,
                 "--seed" => long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long seed) ? read with { Seed = seed } : null,
                 "--steps" => int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int steps) && steps is >= 1 and <= 200 ? read with { Steps = steps } : null,
                 "--guidance" => float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float guidance) && guidance is >= 0 and <= 30 ? read with { Guidance = guidance } : null,

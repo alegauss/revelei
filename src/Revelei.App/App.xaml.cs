@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using Revelei.Inference;
 
 namespace Revelei.App;
 

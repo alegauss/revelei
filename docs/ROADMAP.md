@@ -24,7 +24,6 @@
 
 ## Block K — Reframe that matches Ideogram
 
-- 📋 **PB105** (deps: PB104 ✅) (from: jogarei) **revelei-cli cannot download a model or the CUDA engine, so a script waits on a person in the app** — A thumbnail script should fetch what it needs once, and on NVIDIA it otherwise stays on Vulkan, 12 times slower. → §PB105
 - 📋 **PB106** (deps: PB104 ✅) (from: jogarei) **No fill model is in the catalog, so reframe runs on text-to-image and leaves a hard seam on each side** — PB96 was designed for FLUX.1 Fill; both Jogarei key arts showed seams that Ideogram's outpaint model did not. → §PB106
 - 📋 **PB107** (deps: —) (from: jogarei) **Reframe with no prompt fills the margins with an unrelated photo, a street or a car park around the art** — Ideogram describes the image itself before it outpaints; an empty prompt should not mean an invented scene. → §PB107
 - 📋 **PB108** (deps: —) (from: jogarei) **Even with a prompt, a reframe shows a straight seam where the original ends and the sides come out near-mirrored** — A 4% band, an edge-clamped init and a narrow feather leave a line no matter which model paints the margins. → §PB108
