@@ -13,6 +13,18 @@ public sealed class GenerationParametersTests : IDisposable
 
     public GenerationParametersTests() => Directory.CreateDirectory(folder);
 
+    private static RgbaImage Opaque(int width, int height)
+    {
+        RgbaImage image = new(width, height);
+        Span<ushort> samples = image.Samples;
+        for (int i = 3; i < samples.Length; i += 4)
+        {
+            samples[i] = RgbaImage.Max;
+        }
+
+        return image;
+    }
+
     public void Dispose() => Directory.Delete(folder, recursive: true);
 
     [Fact]
@@ -33,18 +45,36 @@ public sealed class GenerationParametersTests : IDisposable
     public void TextThatIsNotParametersReadsAsNone(string? text) => Assert.Null(GenerationParameters.Parse(text));
 
     [Theory]
-    [InlineData(ImageFormat.Png, "out.png")]
-    [InlineData(ImageFormat.Jpeg, "out.jpg")]
-    public void APngOrJpegCarriesThemAndStillDecodes(ImageFormat format, string name)
+    [InlineData(ImageFormat.Png, "out.png", false)]
+    [InlineData(ImageFormat.Jpeg, "out.jpg", false)]
+    [InlineData(ImageFormat.Webp, "out.webp", false)]
+    [InlineData(ImageFormat.Webp, "lossless.webp", true)]
+    public void APngJpegOrWebpCarriesThemAndStillDecodes(ImageFormat format, string name, bool lossless)
     {
         string path = Path.Combine(folder, name);
-        RgbaImage image = new(8, 4);
+        RgbaImage image = Opaque(8, 4);
 
-        ImageEncoder.Save(image, path, new EncodeOptions(format, Parameters: Made));
+        ImageEncoder.Save(image, path, new EncodeOptions(format, Lossless: lossless, Parameters: Made));
 
         Assert.Equal(Made, GenerationParameters.Parse(EmbeddedParameters.Read(path)));
         RgbaImage read = ImageDecoder.Decode(path);
         Assert.Equal((8, 4), (read.Width, read.Height));
+    }
+
+    [Fact]
+    public void AWebpWithTransparencyKeepsItsAlphaAndDecodesInSkiaAndWic()
+    {
+        // PB98: SkiaSharp writes VP8X with ALPH for an image with alpha; the XMP flag joins it.
+        string path = Path.Combine(folder, "alpha.webp");
+        RgbaImage image = Opaque(8, 4);
+        image.Samples[3] = 0;
+
+        ImageEncoder.Save(image, path, new EncodeOptions(ImageFormat.Webp, Lossless: true, Parameters: Made));
+
+        Assert.Equal(Made, GenerationParameters.Parse(EmbeddedParameters.Read(path)));
+        using SkiaSharp.SKBitmap skia = SkiaSharp.SKBitmap.Decode(path);
+        Assert.Equal((8, 4, (byte)0), (skia.Width, skia.Height, skia.GetPixel(0, 0).Alpha));
+        Assert.Equal((8, 4), (ImageDecoder.Decode(path).Width, ImageDecoder.Decode(path).Height));
     }
 
     [Fact]

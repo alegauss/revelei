@@ -102,11 +102,14 @@ public static class EmbeddedParameters
     private const string Namespace = "https://alegauss.com/revelei/ns/generation/1.0/";
     private static readonly byte[] PngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
 
-    /// <summary>Writes the text into a PNG or JPEG file in place.</summary>
+    /// <summary>Writes the text into a PNG, JPEG or WebP file in place.</summary>
     /// <param name="path">The file.</param>
-    /// <param name="format">Its format; WebP is left as it is.</param>
+    /// <param name="format">Its format.</param>
     /// <param name="text">The parameters' text.</param>
-    public static void Write(string path, ImageFormat format, string text)
+    /// <param name="width">The image's columns, which a WebP's extended header states.</param>
+    /// <param name="height">The image's rows.</param>
+    /// <param name="alpha">Whether it has transparency, which a WebP's extended header flags.</param>
+    public static void Write(string path, ImageFormat format, string text, int width = 0, int height = 0, bool alpha = false)
     {
         ArgumentNullException.ThrowIfNull(text);
         byte[] file = File.ReadAllBytes(path);
@@ -114,6 +117,7 @@ public static class EmbeddedParameters
         {
             ImageFormat.Png => WritePng(file, text),
             ImageFormat.Jpeg => WriteJpeg(file, text),
+            ImageFormat.Webp when width > 0 && height > 0 => WriteWebp(file, text, width, height, alpha),
             _ => null,
         };
         if (written is not null)
@@ -132,6 +136,7 @@ public static class EmbeddedParameters
             byte[] file = File.ReadAllBytes(path);
             return file.AsSpan().StartsWith(PngSignature) ? ReadPng(file)
                 : file.Length > 2 && file[0] == 0xFF && file[1] == 0xD8 ? ReadJpeg(file)
+                : file.Length > 12 && Encoding.ASCII.GetString(file, 8, 4) == "WEBP" ? ReadWebp(file)
                 : null;
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException or ArgumentException)
@@ -212,10 +217,81 @@ public static class EmbeddedParameters
         return null;
     }
 
+    // The XMP packet JPEG and WebP carry: the text as one attribute in this project's namespace.
+    private static string Xmp(string text) =>
+        $"<?xpacket begin=\"\uFEFF\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:gen=\"{Namespace}\" gen:{Keyword}=\"{SecurityElement.Escape(text).Replace("\n", "&#10;", StringComparison.Ordinal)}\"/></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>";
+
+    private static string? FromXmp(string xmp) =>
+        Regex.Match(xmp, $"gen:{Keyword}=\"([^\"]*)\"", RegexOptions.None, TimeSpan.FromSeconds(1)) is { Success: true } found
+            ? System.Net.WebUtility.HtmlDecode(found.Groups[1].Value)
+            : null;
+
+    // PB98: a WebP holds XMP only in the extended layout: a VP8X chunk first, with the XMP flag
+    // (0x04) and the canvas size, and an "XMP " chunk after the image data.
+    private static byte[] WriteWebp(byte[] file, string text, int width, int height, bool alpha)
+    {
+        if (file.Length < 20 || Encoding.ASCII.GetString(file, 0, 4) != "RIFF" || Encoding.ASCII.GetString(file, 8, 4) != "WEBP")
+        {
+            throw new InvalidDataException("The WebP has no RIFF WEBP header.");
+        }
+
+        List<byte> body = [.. file.AsSpan(12)];
+        if (Encoding.ASCII.GetString(file, 12, 4) == "VP8X")
+        {
+            body[8] |= 0x04; // the flags byte, right after the chunk's 8-byte header
+        }
+        else
+        {
+            byte[] vp8x = new byte[18];
+            Encoding.ASCII.GetBytes("VP8X", vp8x);
+            BinaryPrimitives.WriteUInt32LittleEndian(vp8x.AsSpan(4), 10);
+            vp8x[8] = (byte)(0x04 | (alpha ? 0x10 : 0));
+            WriteUInt24(vp8x.AsSpan(12), width - 1);
+            WriteUInt24(vp8x.AsSpan(15), height - 1);
+            body.InsertRange(0, vp8x);
+        }
+
+        byte[] xmp = Encoding.UTF8.GetBytes(Xmp(text));
+        byte[] chunk = new byte[8 + xmp.Length + (xmp.Length % 2)];
+        Encoding.ASCII.GetBytes("XMP ", chunk);
+        BinaryPrimitives.WriteUInt32LittleEndian(chunk.AsSpan(4), (uint)xmp.Length);
+        xmp.CopyTo(chunk, 8);
+        body.AddRange(chunk);
+
+        byte[] written = new byte[12 + body.Count];
+        Encoding.ASCII.GetBytes("RIFF", written);
+        BinaryPrimitives.WriteUInt32LittleEndian(written.AsSpan(4), (uint)(written.Length - 8));
+        Encoding.ASCII.GetBytes("WEBP", written.AsSpan(8));
+        body.CopyTo(written, 12);
+        return written;
+    }
+
+    private static string? ReadWebp(byte[] file)
+    {
+        for (int at = 12; at + 8 <= file.Length;)
+        {
+            int length = (int)Math.Min(BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(at + 4)), (uint)(file.Length - at - 8));
+            if (Encoding.ASCII.GetString(file, at, 4) == "XMP ")
+            {
+                return FromXmp(Encoding.UTF8.GetString(file, at + 8, length));
+            }
+
+            at += 8 + length + (length % 2);
+        }
+
+        return null;
+    }
+
+    private static void WriteUInt24(Span<byte> target, int value)
+    {
+        target[0] = (byte)value;
+        target[1] = (byte)(value >> 8);
+        target[2] = (byte)(value >> 16);
+    }
+
     private static byte[] WriteJpeg(byte[] file, string text)
     {
-        string xmp = $"<?xpacket begin=\"\uFEFF\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:gen=\"{Namespace}\" gen:{Keyword}=\"{SecurityElement.Escape(text).Replace("\n", "&#10;", StringComparison.Ordinal)}\"/></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>";
-        byte[] payload = [.. Encoding.ASCII.GetBytes(XmpHeader), .. Encoding.UTF8.GetBytes(xmp)];
+        byte[] payload = [.. Encoding.ASCII.GetBytes(XmpHeader), .. Encoding.UTF8.GetBytes(Xmp(text))];
         if (payload.Length + 2 > ushort.MaxValue)
         {
             throw new InvalidDataException("The prompt is too long to fit in a JPEG's XMP segment.");
@@ -245,11 +321,9 @@ public static class EmbeddedParameters
             ReadOnlySpan<byte> payload = file.AsSpan(at + 4, Math.Min(length - 2, file.Length - at - 4));
             if (file[at + 1] == 0xE1 && payload.StartsWith(header))
             {
-                string xmp = Encoding.UTF8.GetString(payload[header.Length..]);
-                Match found = Regex.Match(xmp, $"gen:{Keyword}=\"([^\"]*)\"", RegexOptions.None, TimeSpan.FromSeconds(1));
-                if (found.Success)
+                if (FromXmp(Encoding.UTF8.GetString(payload[header.Length..])) is { } text)
                 {
-                    return System.Net.WebUtility.HtmlDecode(found.Groups[1].Value);
+                    return text;
                 }
             }
 

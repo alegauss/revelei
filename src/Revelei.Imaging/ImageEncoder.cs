@@ -112,7 +112,7 @@ public static class ImageEncoder
 
             if (options.Parameters is { } parameters)
             {
-                EmbeddedParameters.Write(partial, options.Format, parameters.ToText());
+                EmbeddedParameters.Write(partial, options.Format, parameters.ToText(), image.Width, image.Height, image.HasTransparency);
             }
 
             File.Move(partial, path, overwrite: true);

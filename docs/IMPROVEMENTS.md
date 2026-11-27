@@ -231,25 +231,6 @@ In the app it is an operation on an open image (Extend); from outside, the comma
 client's `reframe`. A test holds the invariant: the original's pixels outside the band
 come back unchanged.
 
-### §PB98 Generation parameters in a WebP
-
-PB82 writes a generated image's parameters into a PNG (an `iTXt` chunk keyed
-`parameters`) and a JPEG (an XMP packet in APP1), in `EmbeddedParameters`
-(src/Revelei.Imaging/GenerationParameters.cs). A WebP is left without them, because
-SkiaSharp, which encodes Revelei's WebP, writes no metadata.
-
-WebP keeps XMP in an `XMP ` chunk of its RIFF container, which only the extended layout
-allows: the file must start with a `VP8X` chunk whose flags byte has the XMP bit (0x04)
-set, and its canvas width and height (24-bit, minus one). SkiaSharp writes the simple
-layout (`VP8 ` or `VP8L` alone) for an opaque image and `VP8X` with `ALPH` for one with
-alpha. So `EmbeddedParameters.Write` for WebP: add a `VP8X` when there is none (flags
-0x04, the image's size), or set the bit in the one there; append the `XMP ` chunk (the
-same packet the JPEG carries, padded to an even length); and rewrite the RIFF size.
-`Read` walks the chunks for `XMP `.
-
-Done when a WebP exported from an edited result reads back in Create, and still decodes
-in WIC and SkiaSharp.
-
 ### §PB99 The CUDA engine as a download
 
 PB83 ships the Vulkan build of stable-diffusion.cpp in the installer
