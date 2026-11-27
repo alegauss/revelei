@@ -12,6 +12,7 @@ namespace Revelei.Inference;
 /// <param name="Inputs">PB94: what it takes besides a prompt (init, mask, references); null for <see cref="GenerationModels.DefaultInputs"/>.</param>
 /// <param name="ClipL">PB95: the CLIP-L encoder of a FLUX.1 model, whose <paramref name="TextEncoder"/> is then empty.</param>
 /// <param name="T5xxl">PB95: the T5-XXL encoder of a FLUX.1 model.</param>
+/// <param name="Task">PB107: the catalog's task, text-to-image or <see cref="GenerationModels.FillTask"/>; null where it does not say.</param>
 public sealed record GenerationModel(
     string Name,
     string Title,
@@ -23,7 +24,12 @@ public sealed record GenerationModel(
     FitVerdict? Verdict,
     IReadOnlyList<string>? Inputs = null,
     string? ClipL = null,
-    string? T5xxl = null);
+    string? T5xxl = null,
+    string? Task = null)
+{
+    /// <summary>PB107: whether it was trained to paint margins and holes (FLUX.1 Fill), so it continues an image with no prompt.</summary>
+    public bool Fills => Task == GenerationModels.FillTask;
+}
 
 /// <summary>
 /// PB80: the generation models the Create screen offers: every downloaded model whose
@@ -35,6 +41,30 @@ public static class GenerationModels
 {
     /// <summary>The defaults for a model the catalog does not describe.</summary>
     public static readonly ModelDefaults Fallback = new(8, 1);
+
+    /// <summary>PB107: the catalog task of a model trained to inpaint and outpaint.</summary>
+    public const string FillTask = "fill";
+
+    /// <summary>
+    /// PB107: why a reframe with no prompt is refused, or null. A text-to-image model given an empty
+    /// prompt invents a scene around the image (a street of parked cars around a painted key art, on
+    /// 2026-11-27); only a fill model continues what is there. Until a captioner writes the
+    /// description itself, the person writes it, or says with <paramref name="uncaptioned"/> that
+    /// they want the model's own guess.
+    /// </summary>
+    /// <param name="model">The model.</param>
+    /// <param name="prompt">The prompt given.</param>
+    /// <param name="uncaptioned">Whether --no-caption asked for a reframe with no description.</param>
+    /// <returns>The refusal, or null.</returns>
+    public static string? ReframeRefusal(GenerationModel model, string? prompt, bool uncaptioned)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return string.IsNullOrWhiteSpace(prompt) && !uncaptioned && !model.Fills
+            ? $"Reframe with no --prompt on {model.Title}, a text-to-image model, invents a scene around the image. "
+                + "Describe the image in --prompt (its style, palette, setting and what lies at each edge being extended), "
+                + "or pass --no-caption to reframe without one."
+            : null;
+    }
 
     /// <summary>
     /// PB94: what a model takes when the catalog does not say: stable-diffusion.cpp starts from an
@@ -132,7 +162,7 @@ public static class GenerationModels
                 name, FirstUse.NameOf(name), record.Quantisation, Path.Combine(shared, transformer),
                 encoder is null ? string.Empty : Path.Combine(shared, encoder), Path.Combine(shared, vae),
                 listed?.Defaults ?? Fallback, verdict, listed?.Inputs,
-                clipL is null ? null : Path.Combine(shared, clipL), t5xxl is null ? null : Path.Combine(shared, t5xxl)));
+                clipL is null ? null : Path.Combine(shared, clipL), t5xxl is null ? null : Path.Combine(shared, t5xxl), listed?.Task));
         }
 
         return found;

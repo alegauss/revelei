@@ -17,6 +17,9 @@ internal sealed record Options
     /// <summary>PB105: a catalog file to read instead of the embedded one, as the app's --manifest (PB59).</summary>
     public string? Manifest { get; private init; }
 
+    /// <summary>PB107: reframe: go on with no prompt on a text-to-image model, which invents the margins.</summary>
+    public bool NoCaption { get; private init; }
+
     /// <summary>PB105: models: list what the catalog offers, not what is installed.</summary>
     public bool Available { get; private init; }
 
@@ -116,6 +119,12 @@ internal sealed record Options
             if (flag == "--available")
             {
                 read = read with { Available = true };
+                continue;
+            }
+
+            if (flag == "--no-caption")
+            {
+                read = read with { NoCaption = true };
                 continue;
             }
 

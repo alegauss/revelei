@@ -52,7 +52,11 @@ much of it is redrawn (0 keeps it, 1 redraws all, 0.75 by default), a `--mask` l
 to its white area, and `--reference` (once per image) gives a model with edit conditioning images
 to work from; a model that cannot take one is refused before anything loads. `reframe` widens
 `--image` to `--aspect` around it, at the image's own resolution, keeping every pixel of the
-original but a feathered seam; it is best with a fill model.
+original but a feathered seam; it is best with a fill model. A text-to-image model given no prompt
+invents a scene around the image, such as a street of parked cars around a painted portrait, so
+`reframe` without `--prompt` is refused on one: describe the image in `--prompt` (its style,
+palette, setting and what lies at each edge being extended), or pass `--no-caption` to reframe
+without a description anyway.
 
 `generate` writes the image to `--out` (PNG, JPG or WebP by extension, with the prompt and seed in
 a PNG or JPEG) and prints its path, or with `--json` a line such as

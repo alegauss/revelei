@@ -106,11 +106,25 @@ public sealed class CliTests : IDisposable
         string image = Solid("portrait.png", 64, 96);
         string file = Path.Combine(root, "wide.png");
 
-        (int code, string stdout, _) = await Run("reframe", "--image", image, "--aspect", "16:9", "--out", file, "--models", Models, "--engine", "fake", "--steps", "2", "--json");
+        (int code, string stdout, _) = await Run("reframe", "--image", image, "--aspect", "16:9", "--prompt", "a painted orange field, flat colour", "--out", file, "--models", Models, "--engine", "fake", "--steps", "2", "--json");
 
         Assert.Equal(0, code);
         using JsonDocument answer = JsonDocument.Parse(stdout);
         Assert.Equal((171, 96), (answer.RootElement.GetProperty("width").GetInt32(), answer.RootElement.GetProperty("height").GetInt32()));
+    }
+
+    [Fact]
+    public async Task AReframeWithNoPromptOnATextToImageModelIsRefusedUnlessNoCaptionSaysSo()
+    {
+        // PB107: an empty prompt put a painted key art in a photo of a street; the person describes it, or opts out.
+        string image = Solid("portrait.png", 64, 96);
+
+        (int refused, _, string why) = await Run("reframe", "--image", image, "--aspect", "16:9", "--out", Path.Combine(root, "x.png"), "--models", Models, "--engine", "fake", "--steps", "2");
+        (int blind, _, _) = await Run("reframe", "--image", image, "--aspect", "16:9", "--no-caption", "--out", Path.Combine(root, "y.png"), "--models", Models, "--engine", "fake", "--steps", "2");
+
+        Assert.Equal((2, 0), (refused, blind));
+        Assert.StartsWith("Reframe with no --prompt on stand-in-diffusion, a text-to-image model, invents a scene", why, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(root, "x.png")));
     }
 
     [Fact]
