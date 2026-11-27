@@ -229,3 +229,9 @@ GFPGAN v1.4 and RMBG-1.4 may only be used non-commercially, so check each licens
 result commercially. The app's About panel lists each installed model with the license from its
 `meta.json`, and the installation's `licenses` folder holds the third-party packages' licenses.
 Each model's source and license link are in `scripts\model-sources.json`.
+
+## From the same author
+
+[Modelado](https://alegauss.com/modelado/) turns a photo into a 3D model you can turn, print and
+share. Like Revelei it runs on your own PC, with no account and nothing uploaded: AI on your PC,
+nothing leaves it.

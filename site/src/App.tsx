@@ -4,7 +4,7 @@ import { LangContext } from "./i18n";
 import { Footer, Nav } from "./components/Chrome";
 import { Hero } from "./components/Hero";
 import { Journey } from "./components/Journey";
-import { Details, Download, Privacy, Speed } from "./components/Sections";
+import { Details, Download, Privacy, Sibling, Speed } from "./components/Sections";
 import { Studio } from "./components/Studio";
 
 // One page per language, ordered by what a reader wants next rather than by feature: see it
@@ -49,6 +49,7 @@ export function App({ lang }: Readonly<{ lang: Lang }>) {
         <Speed />
         <Details />
         <Download />
+        <Sibling />
       </main>
       <Footer />
     </LangContext.Provider>

@@ -52,24 +52,6 @@ the download lacks.
 Done when the README and the site describe generation, and a fresh install of the
 release they describe can generate an image after downloading one model.
 
-### §PB88 PB88 — Naming Modelado as the sibling
-
-From the portfolio review of 30/10/2026 (visibility, `estrategia/portfolio.md`). Revelei
-and Modelado form one line, "AI on your PC, nothing leaves it": a better photo, and a
-photo turned into a 3D model, both running locally, both with no account and nothing
-uploaded. Modelado's README already cites its sibling (under the old PhotoBoost name,
-which its own roadmap fixes); Revelei says nothing about Modelado, so a visitor who
-liked one never finds the other.
-
-The README gets a short "From the same author" mention near the end, and the site a card
-in the place other product sites keep for related tools, naming Modelado with its
-one-line promise ("a photo becomes a 3D model you can turn, print and share") and the
-link to alegauss.github.io/modelado. The wording is the same shared line on both
-products, so the pair reads as a family, and the two pages keep a matching design.
-
-Done when the README and the site link to Modelado with the shared line, and Modelado's
-pages link back to Revelei by its current name.
-
 ### §PB89 PB89 — Distributing through the Microsoft Store
 
 From the portfolio review of 30/10/2026 (visibility, `estrategia/portfolio.md`). The

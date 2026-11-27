@@ -994,6 +994,36 @@ section {
     padding: 28px;
   }
 }
+/* PB88: the sibling product, a quieter card after the download one. */
+.sibling {
+  padding-bottom: 72px;
+}
+.sibling-card {
+  padding: 32px 44px;
+  border-radius: 24px;
+  border: 1px solid var(--vg-brand-border);
+  background: var(--vg-card);
+}
+.sibling-line {
+  display: block;
+  margin-top: 6px;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--vg-muted-foreground);
+}
+.sibling-card p {
+  color: var(--vg-muted-foreground);
+  line-height: 1.6;
+  margin: 12px 0 16px;
+}
+.sibling-link {
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .sibling-card {
+    padding: 24px 20px;
+  }
+}
 .download-main p {
   color: var(--vg-muted-foreground);
   font-size: 1.05rem;

@@ -13,7 +13,6 @@
 ## Block F — Delivery: README, benchmarks and installers
 
 - 🛠 **PB87** (deps: PB83 ✅, PB86 ⏸) **The README and the site describe four photo operations and never say Revelei can create an image from a prompt** — Generation changes what the product is and who it reaches, and the author decided it is part of what Revelei is announced as. → §PB87
-- 📋 **PB88** (deps: —) **A visitor who likes Revelei never learns that Modelado turns a photo into a 3D model the same offline way** — The two apps are one line, AI on your PC with nothing leaving it, and each page should lead to the other. → §PB88
 - 📋 **PB89** (deps: PB90 ⏳, PB91, PB92, PB93) **Every first download meets a SmartScreen warning, and the Store, where photo apps are looked for, has no Revelei** — claude-tray is already in the Store through the same account, so what is left is the package, the listing and the two policy gaps. → §PB89
 - ⏳ **PB90** (deps: —) **No MSIX package exists, so there is nothing to upload to the Store and nothing to install locally to test that path** — The VM gate, then Create's host process and the restart after moving models, seen in the registered package. → §PB90
 - 📋 **PB91** (deps: PB90 ⏳) **A Store release means typing the listing, uploading screenshots and the package by hand in Partner Center** — claude-tray drives the same account through the submission API, so one script can send each release. → §PB91

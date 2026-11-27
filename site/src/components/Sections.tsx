@@ -1,5 +1,5 @@
 import { SiteButton } from "@viglet/viglet-design-system/site";
-import { releasesUrl, speedRowsFor } from "../content";
+import { releasesUrl, siblingHref, speedRowsFor } from "../content";
 import { useLang, useWords } from "../i18n";
 
 // The sections after the experience: what the reader asks once they have seen it work. Is my
@@ -87,6 +87,27 @@ export function Details() {
             </li>
           ))}
         </ul>
+      </div>
+    </section>
+  );
+}
+
+// PB88: Modelado, the sibling, named with the line the two products share.
+export function Sibling() {
+  const sibling = useWords().sibling;
+  return (
+    <section className="sibling">
+      <div className="wrap">
+        <div className="sibling-card reveal">
+          <p className="eyebrow">{sibling.eyebrow}</p>
+          <h2>
+            {sibling.name} <span className="sibling-line">{sibling.line}</span>
+          </h2>
+          <p>{sibling.promise}</p>
+          <a className="sibling-link" href={siblingHref}>
+            {sibling.cta} →
+          </a>
+        </div>
       </div>
     </section>
   );

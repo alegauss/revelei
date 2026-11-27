@@ -36,6 +36,9 @@ export const pageHref = (lang: Lang) => (lang === "en" ? BASE : `${BASE}pt/`);
 // carries its version, so a direct file link goes stale with the next release, and
 // `releases/latest` is the one link that cannot.
 export const releasesUrl = `${repoUrl}/releases/latest`;
+// PB88: the sibling product, the other half of "AI on your PC, nothing leaves it". Its site is
+// in English only, so both languages link to the one page.
+export const siblingHref = "/modelado/";
 
 const heroImages = {
   before: "demo/upscale-before.webp",
@@ -176,6 +179,7 @@ type Words = {
     licensesTitle: string;
     licenses: string;
   };
+  sibling: { eyebrow: string; line: string; name: string; promise: string; cta: string };
   credits: { title: string; labels: string[]; by: string[]; note: string };
   footer: { links: { href: string; label: string }[]; disclaimer: string };
   consent: { label: string; body: string; decline: string; allow: string; settings: string };
@@ -351,6 +355,13 @@ const en: Words = {
     licensesTitle: "About the models' licenses",
     licenses:
       "Real-ESRGAN (BSD-3), SCUNet and ViTMatte (Apache-2.0) and YuNet (MIT) are free to use. GFPGAN v1.4 has parts under a non-commercial license, and RMBG-1.4 is licensed by BRIA for non-commercial use only; the app shows each license on its About screen.",
+  },
+  sibling: {
+    eyebrow: "From the same author",
+    line: "AI on your PC, nothing leaves it.",
+    name: "Modelado",
+    promise: "A photo becomes a 3D model you can turn, print and share, made on your own PC with no account and nothing uploaded.",
+    cta: "See Modelado",
   },
   credits: {
     title: "Example photos",
@@ -547,6 +558,13 @@ const pt: Words = {
     licensesTitle: "Sobre as licenças dos modelos",
     licenses:
       "Real-ESRGAN (BSD-3), SCUNet e ViTMatte (Apache-2.0) e YuNet (MIT) são livres. O GFPGAN v1.4 tem partes sob licença não comercial, e o RMBG-1.4 é licenciado pela BRIA só para uso não comercial; o app mostra cada licença na tela Sobre.",
+  },
+  sibling: {
+    eyebrow: "Do mesmo autor",
+    line: "IA no seu PC, nada sai dele.",
+    name: "Modelado",
+    promise: "Uma foto vira um modelo 3D para girar, imprimir e compartilhar, feito no seu próprio PC, sem conta e sem enviar nada.",
+    cta: "Conhecer o Modelado",
   },
   credits: {
     title: "Fotos dos exemplos",
