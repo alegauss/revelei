@@ -12,6 +12,8 @@
 
 ## Block F — Delivery: README, benchmarks and installers
 
+- ⏸ **PB86** (deps: —) **Every published release is still PhotoBoost, and the README sends people to a Revelei installer that does not exist** — set aside (The owner publishes; needs PhotoBoost 0.3.0): The next release ships under the new name, so the page, the release and the README finally say the same thing. → §PB86
+
 ## Block G — Phase 2: denoising
 
 ## Block H — Editor: basic edits and toolbar
