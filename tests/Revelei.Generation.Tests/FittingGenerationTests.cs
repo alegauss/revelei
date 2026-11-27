@@ -19,6 +19,8 @@ public sealed class FittingGenerationTests : IDisposable
     [InlineData("ggml_vulkan: Device memory allocation of size 4294967296 failed. vk::Device::allocateMemory: ErrorOutOfDeviceMemory", GenerationMemory.Video)]
     [InlineData("ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 12079595520", GenerationMemory.System)]
     [InlineData("std::bad_alloc", GenerationMemory.System)]
+    [InlineData("qwen3 compute buffer: failed during workspace capacity check", GenerationMemory.Video)] // PB112
+    [InlineData("vae encode compute failed", GenerationMemory.Video)] // PB112
     [InlineData("get_learned_condition: unknown tokenizer", GenerationMemory.None)]
     [InlineData(null, GenerationMemory.None)]
     public void TheEnginesOutOfMemoryLinesAreToldApartByWhichMemoryRanOut(string? message, GenerationMemory memory) =>

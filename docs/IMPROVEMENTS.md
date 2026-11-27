@@ -310,30 +310,6 @@ What it takes:
 With the hand-written prompt the same two reframes kept the style; the seam is the next
 task's.
 
-### §PB112 Generation when video memory is short
-
-On 2026-11-27 the RTX 4060 (8 GB) had 6.6 to 7.5 GB taken by another program's Python
-processes (VoiceStudio, a local TTS app). The first Z-Image Turbo run finished in 637 s
-instead of about 64 s, and the next four failed within seconds with exit code 3: two
-with "qwen3 ... failed during workspace capacity check" while encoding the prompt, one
-with "vae encode compute failed" on reframe's init image. Nothing said that video memory
-was the cause, how much was needed or how much was free, and nothing fell back. Closing
-the other program fixed every run.
-
-What it takes:
-
-- Before loading, read the adapter's free video memory (DXGI) and compare it with the
-  model's verdict (PB72): if it does not fit, say how much is needed and how much is free,
-  and name the processes holding it where Windows allows.
-- `FittingGeneration` already retries on memory (PB81), but `GenerationMemoryFailures` does not
-  know "workspace capacity check" or "compute failed", and `Reframe.ExtendAsync` calls the
-  client directly, so reframe gets no retry, no progress and a `ModelInRam` that echoes the
-  request. Teach the classifier those words and send reframe through `FittingGeneration`;
-  then add the CPU-only step, and report which one ran.
-- `--json` carrying `model_in_ram`, `vae_tiling` and the device actually used, which the
-  answer already has fields for.
-- Exit code 3 kept for a failure after every retry, with the memory figures in the message.
-
 ### §PB113 Reframe benchmark against Ideogram
 
 Whether Revelei can replace Ideogram for Jogarei's thumbnails is a comparison over

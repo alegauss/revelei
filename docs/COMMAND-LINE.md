@@ -88,7 +88,14 @@ ships, on the result after the generation engine has exited and freed its video 
 larger than what the model drew, so they are as sharp as the original beside them. A `--size` past
 about 1.5 megapixels without `--upscale`, such as 2560x1440, is generated at half (or a quarter)
 of it and upscaled to it, since the models degrade above the size they were trained for. With
-`--json` the answer also names `model_width`, `model_height` and the `upscaler`. Progress goes to stderr, one
+`--json` the answer also names `model_width`, `model_height` and the `upscaler`.
+
+Before loading a model, the CLI compares the video memory it needs with what is free on the GPU.
+When another program holds the rest, it says how much is needed and how much is free, and starts
+the model from RAM. When a run still runs out of memory, `generate`, `edit` and `reframe` alike
+retry with the model in RAM, then with the image decoded in tiles, naming each step on stderr;
+`--json` reports `model_in_ram`, `vae_tiling` and the `engine` that ran. A run that runs out after
+every retry exits with 3 and gives the free video memory beside the reason. Progress goes to stderr, one
 line per step. `models` lists the installed generation models and how each runs on this PC.
 
 `generate`, `edit` and `reframe` refuse a missing model with its name and download nothing. Ctrl+C

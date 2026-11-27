@@ -413,6 +413,14 @@ internal static class Cli
             References = edits && options.References.Count > 0 ? options.References : null,
         };
 
+        // PB112: another program may hold the video memory the verdict counted on; said before loading,
+        // with the figures, and the model started from RAM rather than failing in seconds.
+        if (!request.Offload && engine is not ["--fake"] && VideoShortfall(model) is { } shortfall)
+        {
+            await stderr.WriteLineAsync(shortfall).ConfigureAwait(false);
+            request = request with { Offload = true };
+        }
+
         Progress<GenerationProgress> progress = new(p => stderr.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{p.Stage.ToString().ToLowerInvariant()} {p.Step}/{p.Steps}")));
         Progress<string> notices = new(stderr.WriteLine);
         Stopwatch clock = Stopwatch.StartNew();
@@ -423,9 +431,10 @@ internal static class Cli
             GenerationRequest used;
             await using (GenerationClient client = new(Path.Combine(AppContext.BaseDirectory, "Revelei.Generation.Host.exe"), engine))
             {
+                GenerationFits fits = new(FitsPath.Value ?? GenerationFits.DefaultPath);
                 (image, used) = plan is not null
-                    ? (await Reframe.MarginsAsync(client, request, original!, plan, cancellation).ConfigureAwait(false), request)
-                    : await FittingGeneration.GenerateAsync(client, request, new GenerationFits(GenerationFits.DefaultPath), notices, progress, cancellation).ConfigureAwait(false);
+                    ? await Reframe.MarginsAsync(client, request, original!, plan, cancellation, fits, notices, progress).ConfigureAwait(false)
+                    : await FittingGeneration.GenerateAsync(client, request, fits, notices, progress, cancellation).ConfigureAwait(false);
             }
 
             // PB111: the host has exited, so its video memory is free for Real-ESRGAN.
@@ -461,7 +470,7 @@ internal static class Cli
             ImageEncoder.Save(image, file, new EncodeOptions(ImageEncoder.FormatFor(file) ?? ImageFormat.Png, Parameters: made));
             double seconds = Math.Round(clock.Elapsed.TotalSeconds, 1);
             await stdout.WriteLineAsync(options.Json
-                ? JsonSerializer.Serialize(new { File = file, Seed = seed, Model = model.Name, Width = image.Width, Height = image.Height, Seconds = seconds, ModelInRam = used.Offload, VaeTiling = used.VaeTiling, Passes = verb == "reframe" && options.Seam.Harmonise is not null ? 2 : 1, ModelWidth = generatedSize.Width, ModelHeight = generatedSize.Height, Upscaler = factor is { } u ? Upscale.ModelFor(u) : null }, Json)
+                ? JsonSerializer.Serialize(new { File = file, Seed = seed, Model = model.Name, Width = image.Width, Height = image.Height, Seconds = seconds, ModelInRam = used.Offload, VaeTiling = used.VaeTiling, Passes = verb == "reframe" && options.Seam.Harmonise is not null ? 2 : 1, ModelWidth = generatedSize.Width, ModelHeight = generatedSize.Height, Upscaler = factor is { } u ? Upscale.ModelFor(u) : null, Engine = EngineName(engine) }, Json)
                 : file).ConfigureAwait(false);
             return Ok;
         }
@@ -470,11 +479,49 @@ internal static class Cli
             await stderr.WriteLineAsync("Cancelled.").ConfigureAwait(false);
             return Cancelled;
         }
-        catch (Exception failure) when (failure is GenerationFailedException or GenerationOutOfMemoryException or IOException or InvalidDataException)
+        catch (GenerationOutOfMemoryException outOfMemory)
+        {
+            // PB112: the figures, so a person can tell a model too large from a card someone else holds.
+            await stderr.WriteLineAsync(outOfMemory.Memory == GenerationMemory.Video && FreeVideo() is { } free
+                ? $"{outOfMemory.Message} {free}"
+                : outOfMemory.Message).ConfigureAwait(false);
+            return Failed;
+        }
+        catch (Exception failure) when (failure is GenerationFailedException or IOException or InvalidDataException)
         {
             await stderr.WriteLineAsync(failure.Message).ConfigureAwait(false);
             return Failed;
         }
+    }
+
+    // PB112: the engine that ran, as the Models card names it: its folder (engine-cuda12, engine), or fake.
+    private static string EngineName(IReadOnlyList<string> engine) => engine is ["--engine", { } folder] ? Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)) : "fake";
+
+    // Tests keep what fitted in their own file, never the person's %LOCALAPPDATA%.
+    internal static readonly AsyncLocal<string?> FitsPath = new();
+
+    // Tests stand in the free video memory here; null reads it from DXGI.
+    internal static readonly AsyncLocal<Func<(string Adapter, long Free, long Total)?>?> VideoMemory = new();
+
+    private static (string Adapter, long Free, long Total)? ReadVideoMemory() => VideoMemory.Value is { } standIn ? standIn() : GpuAdapters.FreeVideoMemory();
+
+    // How much video memory is free now, said as a person reads it.
+    private static string? FreeVideo() => ReadVideoMemory() is { } read
+        ? $"{HardwareFit.SizeText(read.Free)} of the {read.Adapter}'s {HardwareFit.SizeText(read.Total)} of video memory is free; another program may be holding the rest."
+        : null;
+
+    // PB112: the catalog's video memory for the installed quantisation against what is free now.
+    internal static string? VideoShortfall(GenerationModel model)
+    {
+        if (ModelDownloads.Embedded.Model(model.Name)?.Quantisations?.GetValueOrDefault(model.Quantisation)?.Memory is not { } memory
+            || ReadVideoMemory() is not { } read
+            || read.Free >= memory.VideoBytes)
+        {
+            return null;
+        }
+
+        return $"{model.Title} {model.Quantisation} needs {HardwareFit.SizeText(memory.VideoBytes)} of video memory and {HardwareFit.SizeText(read.Free)} of the {read.Adapter}'s {HardwareFit.SizeText(read.Total)} is free; "
+            + "another program is holding the rest, so the model is loaded from RAM: slower. Close it for full speed.";
     }
 
     /// <summary>PB111: past this many pixels, a --size without --upscale is generated smaller and upscaled to it.</summary>

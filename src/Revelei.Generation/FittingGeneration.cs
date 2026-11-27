@@ -33,6 +33,11 @@ public static class GenerationMemoryFailures
         "bad_alloc",
         "bad allocation",
         "Not enough memory",
+
+        // PB112: what stable-diffusion.cpp said on 2026-11-27 while another program held 7 of 8 GB:
+        // "qwen3 ... failed during workspace capacity check" and "vae encode compute failed".
+        "workspace capacity check",
+        "compute failed",
     ];
 
     private static readonly string[] Host = ["CPU", "OutOfHostMemory", "bad_alloc", "bad allocation", "Not enough memory", "system memory"];

@@ -292,6 +292,8 @@ internal sealed class NativeEngine : IEngine
 /// which is how the tests reach a native crash and a cancel that does not land. PB81's memory
 /// failures, in ggml's own words: "oom-gpu" runs out of video memory until the model is in RAM,
 /// "oom-vae" runs out decoding until it is tiled, and "oom-ram" runs out of RAM whatever is tried.
+/// PB112: "oom-workspace" fails its workspace check until the model is in RAM, and "oom-vram" runs
+/// out of video memory whatever is tried, both in stable-diffusion.cpp's words.
 /// </summary>
 internal sealed class FakeEngine : IEngine
 {
@@ -310,6 +312,13 @@ internal sealed class FakeEngine : IEngine
                 throw new GenerationFailedException("ggml_gallocr_reserve_n: failed to allocate CUDA0 buffer of size 6442450944");
             case "oom-ram":
                 throw new GenerationFailedException("ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 12079595520");
+
+            // PB112: what the engine said while another program held 7 of 8 GB: a text encoder that
+            // fails until the model is in RAM, and a VAE that fails whatever is tried.
+            case "oom-workspace" when !request.Offload:
+                throw new GenerationFailedException("qwen3 compute buffer: failed during workspace capacity check");
+            case "oom-vram":
+                throw new GenerationFailedException("vae encode compute failed");
         }
 
         for (int step = 1; step <= request.Steps; step++)

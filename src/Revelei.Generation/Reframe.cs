@@ -370,7 +370,7 @@ public static class Reframe
     /// <param name="cancellation">Stops it.</param>
     /// <returns>The picture at full resolution.</returns>
     public static async Task<RgbaImage> ExtendAsync(GenerationClient client, GenerationRequest model, RgbaImage original, ReframePlan plan, CancellationToken cancellation) =>
-        Compose(original, await MarginsAsync(client, model, original, plan, cancellation).ConfigureAwait(false), plan);
+        Compose(original, (await MarginsAsync(client, model, original, plan, cancellation).ConfigureAwait(false)).Image, plan);
 
     /// <summary>
     /// PB111: what the model made, at its own size, before the original goes back over it, so a
@@ -382,8 +382,23 @@ public static class Reframe
     /// <param name="original">The original.</param>
     /// <param name="plan">The plan.</param>
     /// <param name="cancellation">Stops it.</param>
-    /// <returns>The generated frame at the model's size; the harmonising pass's, when the plan asks for one.</returns>
-    public static async Task<RgbaImage> MarginsAsync(GenerationClient client, GenerationRequest model, RgbaImage original, ReframePlan plan, CancellationToken cancellation)
+    /// <param name="fits">PB112: what fitted before, as <see cref="FittingGeneration"/> keeps it; null keeps nothing.</param>
+    /// <param name="notices">PB112: told each memory retry, in words.</param>
+    /// <param name="progress">PB112: told each stage and step.</param>
+    /// <returns>
+    /// The generated frame at the model's size, the harmonising pass's when the plan asks for one,
+    /// and the request that made it: PB112, each pass goes through <see cref="FittingGeneration"/>,
+    /// so a reframe retries what runs out of memory as generate does and says what it took.
+    /// </returns>
+    public static async Task<(RgbaImage Image, GenerationRequest Used)> MarginsAsync(
+        GenerationClient client,
+        GenerationRequest model,
+        RgbaImage original,
+        ReframePlan plan,
+        CancellationToken cancellation,
+        GenerationFits? fits = null,
+        IProgress<string>? notices = null,
+        IProgress<GenerationProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(model);
@@ -407,17 +422,17 @@ public static class Reframe
                 };
             }
 
-            RgbaImage generated = await client.GenerateAsync(request, null, cancellation).ConfigureAwait(false);
+            (RgbaImage generated, GenerationRequest used) = await FittingGeneration.GenerateAsync(client, request, fits, notices, progress, cancellation).ConfigureAwait(false);
             if (plan.Choices.Harmonise is not { } strength)
             {
-                return generated;
+                return (generated, used);
             }
 
             // PB109: the whole frame once more, lightly; the caller puts the original back outside the band.
             string whole = Path.Combine(folder, "composed.png");
             ImageEncoder.Save(ImageResampler.Resize(Compose(original, generated, plan), plan.ModelWidth, plan.ModelHeight), whole, new EncodeOptions(ImageFormat.Png));
-            GenerationRequest harmonise = request with { InitImage = whole, Mask = null, Strength = (float)strength };
-            return await client.GenerateAsync(harmonise, null, cancellation).ConfigureAwait(false);
+            GenerationRequest harmonise = used with { InitImage = whole, Mask = null, Strength = (float)strength };
+            return await FittingGeneration.GenerateAsync(client, harmonise, fits, notices, progress, cancellation).ConfigureAwait(false);
         }
         finally
         {

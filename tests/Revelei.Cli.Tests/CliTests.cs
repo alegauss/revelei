@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Revelei.Imaging;
+using Revelei.Inference;
 
 namespace Revelei.Cli.Tests;
 
@@ -171,6 +172,47 @@ public sealed class CliTests : IDisposable
         Assert.Equal((342, 192), (answer.RootElement.GetProperty("width").GetInt32(), answer.RootElement.GetProperty("height").GetInt32()));
     }
 
+    [Fact]
+    public async Task AReframeRetriesWhatRunsOutOfVideoMemoryAndSaysWhatItTook()
+    {
+        // PB112: reframe called the engine directly, so the workspace failure ended it with exit 3.
+        string image = Solid("portrait.png", 64, 96);
+
+        (int code, string stdout, string stderr) = await Run("reframe", "--image", image, "--aspect", "16:9", "--prompt", "oom-workspace", "--out", Path.Combine(root, "wide.png"), "--models", Models, "--engine", "fake", "--steps", "2", "--json");
+
+        Assert.Equal(0, code);
+        using JsonDocument answer = JsonDocument.Parse(stdout);
+        Assert.True(answer.RootElement.GetProperty("model_in_ram").GetBoolean());
+        Assert.Equal("fake", answer.RootElement.GetProperty("engine").GetString());
+        Assert.Contains("Video memory ran out, so the model is loaded again from RAM", stderr, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AFailureAfterEveryRetryGivesTheVideoMemoryFigures()
+    {
+        Cli.VideoMemory.Value = () => ("NVIDIA GeForce RTX 4060", 900L << 20, 8L << 30);
+
+        (int code, _, string stderr) = await Run("generate", "--prompt", "oom-vram", "--out", Path.Combine(root, "x.png"), "--models", Models, "--engine", "fake", "--steps", "2");
+
+        Assert.Equal(3, code);
+        Assert.Contains("Video memory ran out even with the model in RAM and the image decoded in tiles.", stderr, StringComparison.Ordinal);
+        Assert.True(System.Text.RegularExpressions.Regex.IsMatch(stderr, @"900 MB of the NVIDIA GeForce RTX 4060's 8([.,]0)? GB of video memory is free; another program may be holding the rest\."), stderr);
+    }
+
+    [Fact]
+    public void AModelThatNeedsMoreVideoMemoryThanIsFreeIsSaidToBeLoadedFromRam()
+    {
+        // PB112: Z-Image Turbo q4_k needs 5.6 GB; with 1 GB free, it starts from RAM and says why.
+        GenerationModel zImage = new("z-image-turbo", "Z-Image Turbo", "q4_k", "t", "te", "v", GenerationModels.Fallback, null);
+        Cli.VideoMemory.Value = () => ("NVIDIA GeForce RTX 4060", 1L << 30, 8L << 30);
+        string said = Cli.VideoShortfall(zImage)!;
+        Cli.VideoMemory.Value = () => ("NVIDIA GeForce RTX 4060", 7L << 30, 8L << 30);
+
+        Assert.StartsWith("Z-Image Turbo q4_k needs ", said, StringComparison.Ordinal);
+        Assert.Matches(@"1([.,]0)? GB of the NVIDIA GeForce RTX 4060's 8([.,]0)? GB is free", said);
+        Assert.Null(Cli.VideoShortfall(zImage));
+    }
+
     private void StageUpscalers()
     {
         foreach (string model in (string[])["realesrgan-x2plus", "realesrgan-x4plus"])
@@ -234,8 +276,9 @@ public sealed class CliTests : IDisposable
         return path;
     }
 
-    private static async Task<(int Code, string Stdout, string Stderr)> Run(params string[] args)
+    private async Task<(int Code, string Stdout, string Stderr)> Run(params string[] args)
     {
+        Cli.FitsPath.Value = Path.Combine(root, "generation-fits.json"); // never the person's own (PB112)
         using StringWriter stdout = new(), stderr = new();
         int code = await Cli.RunAsync(args, stdout, stderr, TestContext.Current.CancellationToken);
         return (code, stdout.ToString().Trim(), stderr.ToString());
