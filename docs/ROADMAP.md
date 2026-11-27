@@ -22,8 +22,6 @@
 
 ## Block J — Generate an image from a prompt
 
-- ⏳ **PB99** (deps: PB83 ✅) **On an NVIDIA card generation runs on the bundled Vulkan engine, 12 times slower at 1024 px than CUDA** — The engine-cuda12 entry in the catalog and its card, offered only when an NVIDIA GPU is found. → §PB99
-
 ## Done when — PB90
 
 - **The registered package generates an image and restarts after a models move** In the
