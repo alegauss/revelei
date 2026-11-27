@@ -256,3 +256,249 @@ A Store build never sees the entry: `ModelManifest.ForBuild` drops every `engine
 inside the package (PB92), and the kind already parses. The fetched catalog must be
 signed with the owner's key (`scripts/sign-catalog.py`) to reach installs already out;
 the embedded one (`models-manifest.json`) covers new ones.
+
+## Block K — Reframe that matches Ideogram
+
+### §PB104 The embedded catalog in Revelei
+
+Jogarei TV tried revelei-cli on 2026-11-27 as a local replacement for the Ideogram art
+in its YouTube thumbnails, and could not get a model through Revelei at all. The
+embedded `src/Revelei.Inference/models-manifest.json` lists the six photo models and no
+diffusion model; the text-to-image entries from `scripts/generation-sources.json` reach
+the app only through the signed catalog, and none is published (PB84). `revelei-cli
+models` printed `[]`, and Z-Image Turbo had to be fetched by hand from the pinned
+commits, checked against the SHA-256 values and laid out as `.shared/<sha256>` plus an
+`installed.json`.
+
+What it takes:
+
+- `scripts/build-manifest.py` writes the diffusion entries, the engine entries (PB99) and any fill
+  or edit model this block adds into the embedded manifest as well, so a fresh install
+  knows them without the network.
+- The signed catalog stays the way to change them after release; the embedded copy is the
+  floor, not a second source of truth.
+- A test reads the embedded manifest and finds every model `scripts/generation-sources.json` lists;
+  another that a packaged build lists no engine (PB92).
+
+`ModelManifest.Parse` already reads schema 2, and both the app (`MainWindow.Downloads`)
+and the CLI read `ModelDownloads.Embedded` alone, so this is PB84's step 4 without the
+signature and the set-aside half of PB99 for new installs. The embedded sequence becomes
+the floor the first signed catalog must reach.
+
+Until this lands, every other task in this block is tested only on a desk where someone
+copied the files by hand.
+
+### §PB105 Downloads from revelei-cli
+
+`revelei-cli` refuses a missing model by name and downloads nothing
+(docs/COMMAND-LINE.md). A script that wants a file back, such as Jogarei's
+`tv-thumbnail.mjs` through polyweave, then needs a person to open the app, find Create's
+Models panel and wait for the download before the script can run. The CUDA engine (PB99)
+has the same gap: the CLI prefers `<models>\engine-cuda12` but cannot fetch it, so on an
+NVIDIA card a scripted run stays on Vulkan, which the PB77 spike measured 12 times
+slower at 1024 px.
+
+What it takes:
+
+- `revelei-cli models download <name> [--quantisation q] [--models folder] [--json]`, through
+  the same `ModelDownloads.DownloadPartsAsync` the app uses: shared files by SHA-256,
+  `.part` resume, retries, the free-space check, and `installed.json` written last.
+- `revelei-cli models download engine-cuda12` on a machine with an NVIDIA adapter.
+- Progress on stderr, one line per file and per percent, and the final record on stdout with
+  `--json`; Ctrl+C keeps the `.part` files.
+- `models --available` lists what the catalog offers and the hardware verdict, so a script
+    can pick a quantisation before it downloads.
+- Tests: a packaged build and a machine with no NVIDIA adapter refuse `engine-cuda12` with
+  the reason, and a lock keeps the CLI and the app from writing the same `.part` file.
+
+Measured on 2026-11-27 with the Vulkan engine on an RTX 4060: 64 to 204 s for a 1280x720
+image with Z-Image Turbo q4_k.
+
+### §PB106 FLUX.1 Fill for reframe
+
+PB95 taught the loader two text encoders and PB96 built reframe for a fill model, but
+`generation-sources.json` still lists only Z-Image Turbo, FLUX.2 klein 4B and
+Qwen-Image, all text-to-image. Reframe therefore runs on a model never trained to
+inpaint: stable-diffusion.cpp blends the known latent into the noise at each step, so
+the model draws margins that are coherent on their own but do not continue across the
+edge. On 2026-11-27 both Jogarei key arts (Super Mombo Quest's capsule, Master Lemon's
+portrait art) came back with a hard vertical seam on each side. Ideogram's reframe, a
+dedicated outpaint model, showed no seam on the same inputs.
+
+What it takes:
+
+- FLUX.1 Fill [dev] in GGUF (Q4_K and Q8_0), with CLIP-L, T5-XXL and `ae`, pinned with size and
+  SHA-256, `inputs` set to init and mask, `non_commercial` set and the card saying that outputs
+  may be used commercially under the FLUX.1 [dev] license.
+- The gated repository: the download asks for a Hugging Face token once, keeps it in the
+  Windows credential store, and the refusal names the page where the license is accepted.
+- Defaults the model was made for (about 28 steps, guidance near 30), and the hardware
+  verdict for an 8 GB card with the encoders offloaded.
+- Confirm the pinned engine (`master-1024-77b72a2`) loads Fill; if not, move the pin.
+- The time reported: 28 steps of a 12B model on Vulkan take minutes.
+
+This is the Fill half of PB95's set-aside remainder; the token lifts its "gated" reason.
+
+### §PB107 Reframe describes the image when no prompt is given
+
+PB96 lets the prompt be empty, meaning "the model continues what is there". With a
+text-to-image model that is not what happens: on 2026-11-27 `revelei-cli reframe` with
+no `--prompt` put Master Lemon's painted key art in the middle of a photograph of a
+street with parked cars, and Super Mombo Quest's hero over a car park, the purple
+monster given legs and white trainers. Both are unusable. Ideogram's reframe takes no
+prompt either, but writes its own description of the image first (its
+`returned_prompt`), and its margins continue the art.
+
+What it takes:
+
+- When `--prompt` is empty, describe the image before generating: style (painted, cartoon,
+  3D, photo), palette, setting and what lies at each edge that is being extended, in one
+  paragraph ending in "no text, no letters".
+- A local captioner needs its own runtime: Qwen-Image's Qwen2.5-VL GGUF has no vision
+  projector, and stable-diffusion.cpp writes no text. Prefer an ONNX captioner (Florence-2,
+  MIT) as a catalog model on the ONNX Runtime the photo operations already use.
+- `--json` returns the prompt used, so a script can keep it, and `--no-caption` keeps the
+  current behaviour.
+- If no captioner is installed, refuse an empty prompt on a model that is not a fill model,
+      naming the model to download, rather than invent a scene. This refusal ships first, alone.
+
+With the hand-written prompt the same two reframes kept the style; the seam is the next
+task's.
+
+### §PB108 Reframe seam: band, init and blend
+
+With a hand-written prompt, both of Jogarei's reframes on 2026-11-27 kept the art's
+style in the new margins but showed a straight vertical seam on each side of the
+original. Three choices in `src/Revelei.Generation/Reframe.cs` feed it:
+
+- `Plan` sets the repaintable band to 4% of the original's shorter side, about 24 px on a
+  600 px capsule, too narrow to redraw a transition between two different scenes.
+- `Init` fills the new area by clamping to the nearest edge pixel, which paints horizontal
+  streaks the model then follows, and which made Super Mombo's sides almost mirror images.
+- `Compose` blends the original back with the same narrow feather, so any difference in
+  tone or sharpness across the band stays as a line.
+
+What to try, each behind an option so the reframe benchmark that closes this block can
+compare them:
+
+- A wider band, 10 to 15% of the shorter side, with a smooth falloff instead of a linear one.
+- An init made from a heavily blurred mirror of the edge, or from noise tinted by the edge's
+  mean colour, instead of streaks.
+- Colour and contrast matching of the new area to the band before compositing.
+- A gradient-domain (Poisson) blend across the seam in `Compose`.
+
+The invariant stays: outside the band, the original's pixels come back unchanged.
+
+### §PB109 Reframe harmonisation pass
+
+Reframe makes one pass: outpaint the margins, then paste the original back. The margins
+are drawn without the model ever seeing the finished frame as a whole, so lighting,
+grain and detail differ from the original even where the shapes line up. On Master
+Lemon's reframe (2026-11-27) the new meadow and aurora were sharper and greener than the
+painted original beside them, and the seam read as a change of picture, not only a line.
+
+What it takes:
+
+- An optional second pass: the composed frame through img2img at a low strength (0.2 to
+  0.35) with the same prompt, so the model redraws the whole picture once with every part in
+  view, then the original pasted back outside the band as before.
+- The strength as an option, with the default chosen by the reframe benchmark that closes this block.
+- The cost reported: on the Vulkan engine a second pass adds about the first pass's time
+  again.
+
+This is the cheap fix if a fill model (§PB106) is not available or does not fit the
+card; with a fill model it may not be needed, and the benchmark should say so.
+
+### §PB110 Reframe through an edit model with a reference
+
+A fill model (§PB106) is one way to outpaint; an edit model that takes a reference image
+is another. FLUX.2 klein 4B is already in `generation-sources.json`, Apache-2.0 and
+small (about 5.3 GB with its encoder), and edit models are trained to keep a reference's
+style and subjects while changing the frame. FLUX.1 Kontext does the same under the
+FLUX.1 [dev] license. Reframe only drives the init-and-mask path, so neither can be
+tried for it.
+
+What it takes:
+
+- `reframe --via edit`: the padded canvas as the init, the original as `--reference`, and a
+  prompt such as "extend this image to a 16:9 frame, same style, continue the scene to the
+  left and right", built from the caption (§PB107) when there is one.
+- The original pasted back outside the band afterwards, as `Compose` does now, so an edit
+  model that reinterprets the art in the middle still leaves the source pixels intact.
+- The `references` input PB94 already defines (`GenerationModels.Refusal`), so the CLI
+  refuses `--via edit` on a model that cannot take one before anything loads; no new input.
+- FLUX.2 klein's `inputs` written out, since `build-manifest.py` defaults every model to
+  init and mask, and checked against what the pinned engine accepts;
+  Kontext added to the catalog if the reframe benchmark that closes this block shows it is worth its size.
+
+### §PB111 Upscale the generated result
+
+Ideogram returned Jogarei's channel backgrounds at 2560x1440 and its reframes at
+1312x736. Revelei generates near one megapixel: 1280x720 for the backgrounds, and a
+reframe keeps the original's resolution along its fixed side, so a 600x738 capsule
+becomes about 1312x738 and the new margins are drawn at the model's size and scaled up.
+That is enough for a 1280x720 thumbnail but not for the 2560x1440 YouTube recommends for
+a sharp result on large screens, and margins scaled up beside crisp original pixels are
+part of why the seam shows.
+
+What it takes:
+
+- `--upscale 2|4` on `generate`, `edit` and `reframe`, running Real-ESRGAN, which Revelei
+  already ships, on the result before it is written.
+- For reframe, upscale the generated frame before compositing, so the original is pasted
+  over margins of matching sharpness, or upscale the composed frame when the original is
+  smaller than the target.
+- `--size` accepting the final size and choosing the model size and the upscale factor itself.
+- The JSON answer naming the model size, the upscaler and the final size.
+- `--size` already takes up to 4096; the limit is the model's trained size and
+  `Reframe.Plan`'s fixed megapixel. Tests: the upscaler runs after the generation host exits,
+  so its video memory is free, and the benchmark checks Real-ESRGAN x4plus, trained on photos,
+  on painted art.
+
+### §PB112 Generation when video memory is short
+
+On 2026-11-27 the RTX 4060 (8 GB) had 6.6 to 7.5 GB taken by another program's Python
+processes (VoiceStudio, a local TTS app). The first Z-Image Turbo run finished in 637 s
+instead of about 64 s, and the next four failed within seconds with exit code 3: two
+with "qwen3 ... failed during workspace capacity check" while encoding the prompt, one
+with "vae encode compute failed" on reframe's init image. Nothing said that video memory
+was the cause, how much was needed or how much was free, and nothing fell back. Closing
+the other program fixed every run.
+
+What it takes:
+
+- Before loading, read the adapter's free video memory (DXGI) and compare it with the
+  model's verdict (PB72): if it does not fit, say how much is needed and how much is free,
+  and name the processes holding it where Windows allows.
+- `FittingGeneration` already retries on memory (PB81), but `GenerationMemoryFailures` does not
+  know "workspace capacity check" or "compute failed", and `Reframe.ExtendAsync` calls the
+  client directly, so reframe gets no retry, no progress and a `ModelInRam` that echoes the
+  request. Teach the classifier those words and send reframe through `FittingGeneration`;
+  then add the CPU-only step, and report which one ran.
+- `--json` carrying `model_in_ram`, `vae_tiling` and the device actually used, which the
+  answer already has fields for.
+- Exit code 3 kept for a failure after every retry, with the memory figures in the message.
+
+### §PB113 Reframe benchmark against Ideogram
+
+Whether Revelei can replace Ideogram for Jogarei's thumbnails is a comparison over
+several choices at once: the model (Z-Image Turbo, FLUX.2 klein through edit, FLUX.1
+Fill, maybe Kontext), the prompt (none, the automatic caption, a written one), the seam
+handling and the harmonisation pass, and the upscale. On 2026-11-27 it was done by hand:
+five jobs, a Python runner, an HTML page with Ideogram's results beside Revelei's, and
+an eye to judge them.
+
+What it takes:
+
+- `tools/Revelei.Bench reframe`: a fixed set of inputs (portrait capsules and 3:1 heroes
+  with a painted, a cartoon and a 3D style, the Jogarei cases among them, licensed for
+  testing) run over a matrix of the options above with fixed seeds.
+- A seam score per result: the gradient discontinuity along the band compared with the
+  same measure inside the original, plus time, peak video memory and device.
+- An HTML report with every result side by side and the inputs, the prompt and the command
+  line for each, so a person can confirm what the score says.
+- The defaults for `reframe` chosen from it, and the table in the README, as the FP16
+  versus FP32 table was.
+
+The seam score is the bench's own measure; nothing here calls or stores Ideogram. The
+side-by-side with Ideogram's outputs stays in Jogarei, which owns those files.

@@ -12,7 +12,7 @@
 
 ## Block F — Delivery: README, benchmarks and installers
 
-- 🛠 **PB87** (deps: PB83 ✅, PB86 ⏸) **The README and the site describe four photo operations and never say Revelei can create an image from a prompt** — Generation changes what the product is and who it reaches, and the author decided it is part of what Revelei is announced as. → §PB87
+- 🛠 **PB87** (deps: PB83 ✅, PB86 ⏸, PB104) **The README and the site describe four photo operations and never say Revelei can create an image from a prompt** — Generation changes what the product is and who it reaches, and the author decided it is part of what Revelei is announced as. → §PB87
 
 ## Block G — Phase 2: denoising
 
@@ -21,6 +21,19 @@
 ## Block I — Model manager: catalog, updates and hardware fit
 
 ## Block J — Generate an image from a prompt
+
+## Block K — Reframe that matches Ideogram
+
+- 📋 **PB104** (deps: —) (from: jogarei) **The embedded catalog lists no generation model, so no install can download one from the app or the CLI** — The app and the CLI read only the embedded manifest, so no install, fresh or not, can get a generation model, and no signed catalog exists. → §PB104
+- 📋 **PB105** (deps: PB104) (from: jogarei) **revelei-cli cannot download a model or the CUDA engine, so a script waits on a person in the app** — A thumbnail script should fetch what it needs once, and on NVIDIA it otherwise stays on Vulkan, 12 times slower. → §PB105
+- 📋 **PB106** (deps: PB104) (from: jogarei) **No fill model is in the catalog, so reframe runs on text-to-image and leaves a hard seam on each side** — PB96 was designed for FLUX.1 Fill; both Jogarei key arts showed seams that Ideogram's outpaint model did not. → §PB106
+- 📋 **PB107** (deps: —) (from: jogarei) **Reframe with no prompt fills the margins with an unrelated photo, a street or a car park around the art** — Ideogram describes the image itself before it outpaints; an empty prompt should not mean an invented scene. → §PB107
+- 📋 **PB108** (deps: —) (from: jogarei) **Even with a prompt, a reframe shows a straight seam where the original ends and the sides come out near-mirrored** — A 4% band, an edge-clamped init and a narrow feather leave a line no matter which model paints the margins. → §PB108
+- 📋 **PB109** (deps: —) (from: jogarei) **Reframed margins differ from the original in light, grain and sharpness, so the frame reads as two pictures** — One low-strength pass over the composed frame lets the model see it whole, the cheap fix where no fill model fits. → §PB109
+- 📋 **PB110** (deps: PB104) (from: jogarei) **Reframe cannot run through an edit model with a reference image, so FLUX.2 klein and Kontext go untried** — Edit models keep a reference's style while changing the frame, and FLUX.2 klein is already in the catalog. → §PB110
+- 📋 **PB111** (deps: —) (from: jogarei) **Reframe always generates near one megapixel and generate degrades above it, so margins are scaled up beside crisp art** — Ideogram returns 2560x1440, and Revelei already ships Real-ESRGAN to close the gap. → §PB111
+- 📋 **PB112** (deps: —) (from: jogarei) **With another program holding video memory, generation fails with exit 3 and never says memory is the cause** — Four of five Jogarei jobs failed in seconds while a TTS app held 7 GB; generate's retry missed the engine's words and reframe has none. → §PB112
+- 📋 **PB113** (deps: PB106, PB107, PB108, PB109, PB110, PB111) (from: jogarei) **Whether a reframe beats Ideogram is judged by eye over hand-run jobs, so no default is backed by a measurement** — A fixed set run over every model, prompt and seam option, scored beside Ideogram, picks the defaults. → §PB113
 
 ## Done when — PB90
 

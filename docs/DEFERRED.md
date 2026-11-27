@@ -33,3 +33,6 @@
 - ⏸ **PB95** (deps: PB79 ✅) **A model has exactly one text encoder, so FLUX (CLIP-L plus T5-XXL), Fill and Kontext included, cannot be listed or run** — set aside (Fill and Kontext are gated): FLUX.1 schnell, Fill and Kontext listed in generation-sources.json, pinned, with their licenses and offload verdicts. → §PB95
 - ⏸ **PB96** (deps: PB94 ✅, PB95 ✅) **No operation widens a picture to another shape, so a portrait key art cannot become a 16:9 thumbnail locally** — set aside (Waits for FLUX.1 Fill (PB95)): Extend as an operation on an open image, run with a fill model once FLUX.1 Fill is in the catalog. → §PB96
 - ⏸ **PB99** (deps: PB83 ✅) **On an NVIDIA card generation runs on the bundled Vulkan engine, 12 times slower at 1024 px than CUDA** — set aside (Needs the owner's signed catalog and an NVIDIA check): The engine-cuda12 entry in the catalog and its card, offered only when an NVIDIA GPU is found. → §PB99
+
+## Block K — Reframe that matches Ideogram
+

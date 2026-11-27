@@ -127,3 +127,6 @@
 - ✅ **PB103** **The published app has no Revelei.Generation.Host.exe, so an installed Revelei cannot start generation** — The publish writes Revelei.Generation.Host.exe beside the app and the CLI, so an installed Revelei can start generation.
 - ✅ **PB98** **A WebP exported from a generated image loses its prompt and seed, which PNG and JPEG keep** — A WebP export carries the prompt and seed in XMP under a VP8X header, reads back in Create, and still decodes in WIC and SkiaSharp (design recorded in `src/Revelei.Imaging/GenerationParameters.cs`).
 - ✅ **PB99 (download, preference and fallback)** **On an NVIDIA card generation runs on the bundled Vulkan engine, 12 times slower at 1024 px than CUDA** — An engine entry downloads verified archives and unpacks their DLLs; an installed CUDA engine is preferred, and Create falls back if it does not start.
+
+## Block K — Reframe that matches Ideogram
+
