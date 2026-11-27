@@ -33,6 +33,19 @@ if errorlevel 1 (
     exit /b 1
 )
 
+rem PB103: the generation host, which the app and the CLI start from their own folder. A
+rem single-file publish folds a referenced executable into its bundle and writes no exe for it,
+rem so the host is published on its own, the same way, into the same folder.
+echo.
+echo === Publishing the generation host ===
+dotnet publish src\Revelei.Generation.Host\Revelei.Generation.Host.csproj --configuration Release --runtime win-x64 ^
+    --self-contained true -p:PublishSingleFile=true -p:PublishReadyToRun=true ^
+    -p:IncludeNativeLibrariesForSelfExtract=false -p:DebugType=none --output "%PUBLISH%" --nologo
+if errorlevel 1 (
+    echo *** Publishing the generation host failed. ***
+    exit /b 1
+)
+
 rem PB97: revelei-cli.exe beside Revelei.exe, published the same way, so a script can generate
 rem with what the app installed; its natives are the app's, written to the same folder.
 echo.

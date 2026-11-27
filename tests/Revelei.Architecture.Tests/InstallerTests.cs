@@ -70,6 +70,15 @@ public sealed partial class InstallerTests
     }
 
     [Fact]
+    public void ThePublishWritesTheGenerationHostsOwnExecutable()
+    {
+        // PB103: a single-file publish of the app folds the host in and writes no exe for it.
+        string publish = File.ReadAllText(Path.Combine(Repository.Root, "build", "publish.cmd"));
+
+        Assert.Matches(@"dotnet publish src\\Revelei\.Generation\.Host\\Revelei\.Generation\.Host\.csproj [^\n]*\^\s*\n[^\n]*\^\s*\n[^\n]*--output ""%PUBLISH%""", publish.Replace("\r\n", "\n", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void ThePublishPutsTheCommandLineClientBesideTheApp()
     {
         // PB97: a script finds revelei-cli.exe where the installer put Revelei.exe.
