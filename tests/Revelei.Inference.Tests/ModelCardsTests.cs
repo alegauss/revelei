@@ -36,7 +36,11 @@ public sealed class ModelCardsTests : IDisposable
         Assert.DoesNotContain(cards, c => c.Group == "Other");
         Assert.Equal("Upscale", cards[0].Group);
         Assert.True(Assert.Single(cards, c => c.Name == "rmbg-1.4").NonCommercial);
-        Assert.All(cards, c => Assert.Equal((Fit.RunsWell, "fp32", false), (c.Verdict!.Fit, c.Quantisation, c.Installed)));
+        Assert.All(cards.Where(c => c.Group != "Generate"), c => Assert.Equal((Fit.RunsWell, "fp32", false), (c.Verdict!.Fit, c.Quantisation, c.Installed)));
+
+        // PB104: the generation models are cards too, each recommending what fits an 8 GB card.
+        Assert.Equal(["flux-2-klein-4b", "qwen-image", "z-image-turbo"], cards.Where(c => c.Group == "Generate").Select(c => c.Name).Order(StringComparer.Ordinal));
+        Assert.All(cards.Where(c => c.Group == "Generate"), c => Assert.False(c.Installed));
         Assert.Equal(cards, ModelCards.Filter(cards, CardFilter.Available));
         Assert.Empty(ModelCards.Filter(cards, CardFilter.Installed));
     }

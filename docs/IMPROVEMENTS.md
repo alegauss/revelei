@@ -259,35 +259,6 @@ the embedded one (`models-manifest.json`) covers new ones.
 
 ## Block K — Reframe that matches Ideogram
 
-### §PB104 The embedded catalog in Revelei
-
-Jogarei TV tried revelei-cli on 2026-11-27 as a local replacement for the Ideogram art
-in its YouTube thumbnails, and could not get a model through Revelei at all. The
-embedded `src/Revelei.Inference/models-manifest.json` lists the six photo models and no
-diffusion model; the text-to-image entries from `scripts/generation-sources.json` reach
-the app only through the signed catalog, and none is published (PB84). `revelei-cli
-models` printed `[]`, and Z-Image Turbo had to be fetched by hand from the pinned
-commits, checked against the SHA-256 values and laid out as `.shared/<sha256>` plus an
-`installed.json`.
-
-What it takes:
-
-- `scripts/build-manifest.py` writes the diffusion entries, the engine entries (PB99) and any fill
-  or edit model this block adds into the embedded manifest as well, so a fresh install
-  knows them without the network.
-- The signed catalog stays the way to change them after release; the embedded copy is the
-  floor, not a second source of truth.
-- A test reads the embedded manifest and finds every model `scripts/generation-sources.json` lists;
-  another that a packaged build lists no engine (PB92).
-
-`ModelManifest.Parse` already reads schema 2, and both the app (`MainWindow.Downloads`)
-and the CLI read `ModelDownloads.Embedded` alone, so this is PB84's step 4 without the
-signature and the set-aside half of PB99 for new installs. The embedded sequence becomes
-the floor the first signed catalog must reach.
-
-Until this lands, every other task in this block is tested only on a desk where someone
-copied the files by hand.
-
 ### §PB105 Downloads from revelei-cli
 
 `revelei-cli` refuses a missing model by name and downloads nothing

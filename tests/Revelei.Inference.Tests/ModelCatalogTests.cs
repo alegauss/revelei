@@ -40,11 +40,13 @@ public sealed class ModelCatalogTests : IDisposable
     [Fact]
     public void SchemaOneVariantsReadAsWeightsAlone()
     {
-        ManifestModel model = ModelDownloads.Embedded.Models[0];
+        ModelManifest manifest = ModelManifest.Parse(
+            """{"schema": 1, "version": "1", "models": [{"name": "m", "meta": {"url": "https://x/m.json", "bytes": 1, "sha256": "00"}, "variants": {"fp32": {"url": "https://x/m.onnx", "bytes": 2, "sha256": "11"}}, "license": "l"}]}""");
+        ManifestModel model = manifest.Models[0];
 
         ManifestPart weights = Assert.Single(model.Quantisations![ModelDownloads.Variant].Files);
         Assert.Equal(("weights", model.Variants[ModelDownloads.Variant]), (weights.Role, weights.File));
-        Assert.Equal(0, ModelDownloads.Embedded.Sequence);
+        Assert.Equal(0, manifest.Sequence);
     }
 
     [Fact]

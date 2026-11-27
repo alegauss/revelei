@@ -11,6 +11,16 @@ PB70: with --sequence it also writes catalog.json, the same models in schema 2 (
 and files by role per quantisation), which scripts/sign-catalog.py signs and the app refreshes
 from. PB79: it adds the text-to-image models scripts/generation-sources.json pins upstream. The sequence only ever grows: the app refuses a catalog below the one it embeds.
 
+PB104: the app embeds that catalog too (src/Revelei.Inference/models-manifest.json), so a fresh
+install lists the generation models without the network and without a signed catalog. --embed
+rewrites it from the published ONNX models it already holds plus generation-sources.json:
+
+    .venv\\Scripts\\python scripts\\build-manifest.py --embed
+
+The embedded copy is the floor, not a second source of truth: a signed catalog (PB84) replaces it
+once published, and its sequence must reach EMBEDDED_SEQUENCE. It lists no engine: the CUDA
+archives are not pinned here yet (PB99), and a Store build drops engines anyway (PB92).
+
 Only the manifest is built here. Publishing is the owner's: the weights' licenses decide what
 may be redistributed (RMBG-1.4 is non-commercial under BRIA's terms), see model-sources.json.
 Standard library only.
@@ -29,6 +39,9 @@ REPO = Path(__file__).resolve().parent.parent
 MODELS = REPO / ".cache" / "models"
 STAGE = REPO / ".cache" / "publish"
 GENERATION = REPO / "scripts" / "generation-sources.json"
+EMBEDDED = REPO / "src" / "Revelei.Inference" / "models-manifest.json"
+# PB104: the embedded catalog's sequence, the floor the first signed catalog must reach.
+EMBEDDED_SEQUENCE = 1
 GIB = 1 << 30
 MANIFEST_SCHEMA = 1
 # PB95: the text encoders a generation model may take, as the app's GenerationModels reads them.
@@ -198,15 +211,66 @@ def catalog(manifest: dict, sequence: int, versions: dict[str, str] | None = Non
     return {"schema": CATALOG_SCHEMA, "version": manifest["version"], "sequence": sequence, "models": models}
 
 
+def published(document: dict) -> tuple[dict, dict[str, str]]:
+    """PB104: the schema 1 manifest a document holds, and each ONNX model's version.
+
+    A schema 1 manifest is itself. A schema 2 catalog's ONNX models are read back into schema 1,
+    so --embed can run again on its own output; its diffusion and engine entries are dropped, since
+    generation-sources.json is where those come from.
+    """
+    if document["schema"] == MANIFEST_SCHEMA:
+        return document, {}
+    if document["schema"] != CATALOG_SCHEMA:
+        raise ManifestError(f"schema {document['schema']}: the embedded manifest is schema 1 or 2")
+    onnx = [m for m in document["models"] if m["kind"] == "onnx"]
+    models = [
+        {
+            "name": m["name"],
+            "task": m["task"],
+            "meta": m["meta"],
+            "variants": {q: next(f["file"] for f in listed["files"] if f["role"] == "weights") for q, listed in m["quantisations"].items()},
+            "license": m["license"],
+            "license_url": m["license_url"],
+        }
+        for m in onnx
+    ]
+    versions = {m["name"]: m["version"] for m in onnx if m["version"] != "1"}
+    return {"schema": MANIFEST_SCHEMA, "version": document["version"], "models": models}, versions
+
+
+def embedded(document: dict, generation: dict, sequence: int = EMBEDDED_SEQUENCE) -> dict:
+    """PB104: the catalog the app embeds: the published ONNX models and the generation models."""
+    manifest, versions = published(document)
+    return catalog(manifest, sequence, versions, generation)
+
+
+def write_embedded(document: dict, path: Path = EMBEDDED, generation: Path = GENERATION) -> dict:
+    """Writes embedded(document) to the file the app compiles in, and returns it."""
+    written = embedded(document, json.loads(generation.read_text(encoding="utf-8")))
+    path.write_text(json.dumps(written, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return written
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build manifest.json and stage the model files to publish.")
-    parser.add_argument("--base-url", required=True, help="where the staged files will be served from")
-    parser.add_argument("--version", required=True, help="the manifest version the app pins")
+    parser.add_argument("--embed", action="store_true", help="PB104: rewrite the app's embedded catalog and nothing else")
+    parser.add_argument("--base-url", help="where the staged files will be served from")
+    parser.add_argument("--version", help="the manifest version the app pins")
     parser.add_argument("--models", type=Path, default=MODELS, help="export output (default: .cache/models)")
     parser.add_argument("--stage", type=Path, default=STAGE, help="folder to stage into (default: .cache/publish)")
     parser.add_argument("--manifest-only", action="store_true", help="write manifest.json without copying files")
     parser.add_argument("--sequence", type=int, help="PB70: also write catalog.json (schema 2) with this sequence")
     args = parser.parse_args(argv)
+    if args.embed:
+        try:
+            written = write_embedded(json.loads(EMBEDDED.read_text(encoding="utf-8")))
+        except ManifestError as error:
+            print(f"ERROR {error}", file=sys.stderr)
+            return 1
+        print(f"embedded catalog sequence {written['sequence']}: {len(written['models'])} models -> {EMBEDDED}")
+        return 0
+    if args.base_url is None or args.version is None:
+        parser.error("--base-url and --version are required unless --embed")
     try:
         manifest = build(args.models, args.stage, args.base_url, args.version, copy=not args.manifest_only)
         if args.sequence is not None:

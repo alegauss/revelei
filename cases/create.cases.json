@@ -1,14 +1,16 @@
 {
   // PB80: the Create screen, generating through Revelei.Generation.Host's fake engine (--engine
   // fake), which samples in steps and writes a gradient, so a case runs on a desk with no GPU and
-  // no model. The models folder holds a staged z-image-turbo whose installed.json names three
-  // stand-in files in .shared, which is how a downloaded generation model looks (PB73, PB79).
+  // no model. The models folder holds a staged stand-in-diffusion whose installed.json names three
+  // stand-in files in .shared, which is how a downloaded generation model looks (PB73, PB79). PB104:
+  // its name is one no catalog lists, so the catalog's fit verdict for a real model's gigabytes
+  // never judges these stand-ins against the desk's memory.
 
   "fixtures": [
     {
       "name": "a window with a staged generation model and the fake engine",
       "files": [
-        { "from": "cases/fixtures/generation/z-image-turbo/installed.json", "to": "models/z-image-turbo/installed.json" },
+        { "from": "cases/fixtures/generation/stand-in-diffusion/installed.json", "to": "models/stand-in-diffusion/installed.json" },
         { "from": "cases/fixtures/generation/shared/fake-transformer", "to": "models/.shared/fake-transformer" },
         { "from": "cases/fixtures/generation/shared/fake-text-encoder", "to": "models/.shared/fake-text-encoder" },
         { "from": "cases/fixtures/generation/shared/fake-vae", "to": "models/.shared/fake-vae" }
@@ -32,7 +34,7 @@
       "fixture": "a window with a staged generation model and the fake engine",
       "steps": [
         { "locator": "Button#DropZoneCreate", "act": "invoke", "named": "Create one is pressed on the empty window" },
-        { "locator": "ComboBox#CreateModel", "act": "read", "reads": "picked", "expect": "Z-Image Turbo · q4_k", "named": "the installed model is chosen" },
+        { "locator": "ComboBox#CreateModel", "act": "read", "reads": "picked", "expect": "stand-in-diffusion · q4_k", "named": "the installed model is chosen" },
         { "locator": "Edit#CreateSteps", "act": "read", "reads": "value", "expect": "8", "named": "with the steps a model the catalog does not describe takes" },
         { "locator": "Edit#CreateNegative", "act": "read", "absent": true, "named": "and no Avoid box, since at guidance 1 it would be ignored" },
         { "locator": "ComboBox#CreateAspect", "act": "read", "reads": "picked", "expect": "Square 1:1 · 1024 × 1024", "named": "square by default" },
@@ -66,8 +68,8 @@
       "fixture": "a window with a staged generation model and the fake engine",
       "steps": [
         { "locator": "Button#ModelsButton", "act": "invoke", "named": "the Models panel is opened" },
-        { "locator": "Button#TestSpeed-z-image-turbo", "act": "invoke", "named": "Test speed is pressed on the staged model" },
-        { "locator": "Text#ModelFit-z-image-turbo", "act": "read", "reads": "name", "matches": "^Measured here: \\d+ s per 1024 × 1024 image on the stand-in engine, over \\d+ runs?\\.$", "named": "the card shows the time per image it measured" },
+        { "locator": "Button#TestSpeed-stand-in-diffusion", "act": "invoke", "named": "Test speed is pressed on the staged model" },
+        { "locator": "Text#ModelFit-stand-in-diffusion", "act": "read", "reads": "name", "matches": "^Measured here: \\d+ s per 1024 × 1024 image on the stand-in engine, over \\d+ runs?\\.$", "named": "the card shows the time per image it measured" },
         { "locator": "Button#ModelsClose", "act": "invoke", "named": "the Models panel is closed" }
       ]
     },
@@ -88,9 +90,9 @@
         { "locator": "Button#CreateEdit", "act": "read", "reads": "enabled", "expect": "not enabled", "named": "Edit waits for an image to be chosen" },
         { "locator": "List#CreateResults > ListItem[order=left]", "act": "select", "reads": "selected", "expect": "selected", "named": "the image is chosen from the strip" },
         { "locator": "Button#CreateEdit", "act": "invoke", "named": "Edit is pressed" },
-        { "locator": "Text#ImageInfo", "act": "read", "reads": "name", "expect": "z-image-turbo-seed-42.png — 1024 × 1024", "named": "the editor shows it under the model and seed" },
+        { "locator": "Text#ImageInfo", "act": "read", "reads": "name", "expect": "stand-in-diffusion-seed-42.png — 1024 × 1024", "named": "the editor shows it under the model and seed" },
         { "locator": "Button#CreateButton", "act": "read", "reads": "name", "expect": "Create", "named": "and Create is closed" },
-        { "locator": "Text#GeneratedWith", "act": "read", "reads": "name", "expect": "Generated with Z-Image Turbo · seed 42 · 8 steps · A red fox in the snow", "named": "the editor says what made it" },
+        { "locator": "Text#GeneratedWith", "act": "read", "reads": "name", "expect": "Generated with stand-in-diffusion · seed 42 · 8 steps · A red fox in the snow", "named": "the editor says what made it" },
         { "locator": "Button#UseInCreate", "act": "invoke", "named": "Use in Create is pressed" },
         { "locator": "Edit#CreateSeed", "act": "read", "reads": "value", "expect": "42", "named": "Create has its seed back, though a new one was drawn after it was made" },
         { "locator": "CheckBox#CreateSeedLock", "act": "read", "reads": "toggle", "expect": "On", "named": "and kept" },

@@ -10,15 +10,18 @@ namespace Revelei.Cli.Tests;
 /// </summary>
 public sealed class CliTests : IDisposable
 {
-    private readonly string root = Path.Combine(Path.GetTempPath(), "pb97-" + Guid.NewGuid().ToString("N"));
+    private const string StandIn = "stand-in-diffusion";
+
+    private readonly string root =Path.Combine(Path.GetTempPath(), "pb97-" + Guid.NewGuid().ToString("N"));
 
     public CliTests()
     {
-        // The UI cases' staged model: an installed.json naming three stand-in files in .shared.
+        // The UI cases' staged model: an installed.json naming three stand-in files in .shared,
+        // under a name no catalog lists, so no fit verdict judges them by the desk's memory (PB104).
         string fixtures = Path.Combine(Repository.Root, "cases", "fixtures", "generation");
-        Directory.CreateDirectory(Path.Combine(Models, "z-image-turbo"));
+        Directory.CreateDirectory(Path.Combine(Models, StandIn));
         Directory.CreateDirectory(Path.Combine(Models, ".shared"));
-        File.Copy(Path.Combine(fixtures, "z-image-turbo", "installed.json"), Path.Combine(Models, "z-image-turbo", "installed.json"));
+        File.Copy(Path.Combine(fixtures, StandIn, "installed.json"), Path.Combine(Models, StandIn, "installed.json"));
         foreach (string file in Directory.GetFiles(Path.Combine(fixtures, "shared")))
         {
             File.Copy(file, Path.Combine(Models, ".shared", Path.GetFileName(file)));
@@ -40,7 +43,7 @@ public sealed class CliTests : IDisposable
         using JsonDocument answer = JsonDocument.Parse(stdout);
         Assert.Equal(file, answer.RootElement.GetProperty("file").GetString());
         Assert.Equal(42, answer.RootElement.GetProperty("seed").GetInt64());
-        Assert.Equal("z-image-turbo", answer.RootElement.GetProperty("model").GetString());
+        Assert.Equal(StandIn, answer.RootElement.GetProperty("model").GetString());
         Assert.Equal((128, 64), (ImageDecoder.Decode(file).Width, ImageDecoder.Decode(file).Height));
         Assert.Equal("A red fox", GenerationParameters.Parse(EmbeddedParameters.Read(file))!.Prompt);
         Assert.Contains("sampling 3/3", stderr, StringComparison.Ordinal);
@@ -117,7 +120,7 @@ public sealed class CliTests : IDisposable
 
         Assert.Equal(0, code);
         using JsonDocument answer = JsonDocument.Parse(stdout);
-        Assert.Equal("z-image-turbo", Assert.Single(answer.RootElement.EnumerateArray()).GetProperty("name").GetString());
+        Assert.Equal(StandIn, Assert.Single(answer.RootElement.EnumerateArray()).GetProperty("name").GetString());
     }
 
     private string Solid(string name, int width, int height)

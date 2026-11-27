@@ -40,7 +40,8 @@ VARIANT = "fp32"
 # Hosted here, FP32. Version 2 adds ViTMatte (PB58): background removal fetches it on first
 # use. YuNet stays FP32 in the installer, so nothing downloads it.
 HOSTED = ["realesrgan-x4plus", "realesrgan-x2plus", "gfpgan-v1.4", "scunet-color-real-psnr", "vitmatte-small-composition-1k"]
-# PB58: the copy the app embeds, so it knows every file's size and hash without the network.
+# PB58: the copy the app embeds, so it knows every file's size and hash without the network;
+# PB104: as build-manifest.py's schema 2 catalog, the generation models included.
 EMBEDDED = REPO / "src" / "Revelei.Inference" / "models-manifest.json"
 # Listed, with its file at the upstream's own pinned URL.
 EXTERNAL = {"rmbg-1.4": "rmbg-1.4-onnx"}
@@ -148,7 +149,8 @@ def upload(token: str, models: Path, stage_dir: Path) -> dict:
         commit_message=f"manifest.json pinned to {files_commit[:12]}",
     )
     manifest_commit = pinned.oid
-    shutil.copyfile(stage_dir / "manifest.json", EMBEDDED)
+    # PB104: embedded as the schema 2 catalog, with the generation models beside these.
+    bm.write_embedded(manifest, EMBEDDED)
     return {
         "repo": REPO_ID,
         "version": VERSION,

@@ -129,6 +129,28 @@ class BuildManifestTests(unittest.TestCase):
         sources["models"][0]["inputs"] = ["init", "mask", "references"]
         self.assertEqual(["init", "mask", "references"], bm.diffusion(sources)[0]["inputs"])
 
+    def test_the_embedded_catalog_is_what_embed_writes(self):
+        # PB104: models-manifest.json is --embed's output over itself, so a source changed without
+        # re-running --embed fails here, and the generation models are all in it.
+        committed = bm.EMBEDDED.read_text(encoding="utf-8")
+        document = json.loads(committed)
+        sources = json.loads(bm.GENERATION.read_text(encoding="utf-8"))
+        self.assertEqual(committed, json.dumps(bm.embedded(document, sources), indent=2) + "\n")
+        self.assertEqual((2, bm.EMBEDDED_SEQUENCE), (document["schema"], document["sequence"]))
+        diffusion = [m["name"] for m in document["models"] if m["kind"] == "diffusion"]
+        self.assertEqual([m["name"] for m in sources["models"]], diffusion)
+        self.assertNotIn("engine", {m["kind"] for m in document["models"]})
+
+    def test_embed_takes_a_published_schema_1_manifest_and_keeps_its_onnx_models(self):
+        manifest = bm.build(self.models, self.stage, "https://host", "1")
+        sources = json.loads(bm.GENERATION.read_text(encoding="utf-8"))
+        first = bm.embedded(manifest, sources)
+        self.assertEqual(["tiny-x4", "z-image-turbo", "flux-2-klein-4b", "qwen-image"], [m["name"] for m in first["models"]])
+        self.assertEqual(first, bm.embedded(first, sources))
+        path = self.stage / "embedded.json"
+        self.assertEqual(first, bm.write_embedded(manifest, path))
+        self.assertEqual(first, json.loads(path.read_text(encoding="utf-8")))
+
     def test_a_catalog_sequence_below_1_is_refused(self):
         manifest = bm.build(self.models, self.stage, "https://host", "1")
         with self.assertRaises(bm.ManifestError):

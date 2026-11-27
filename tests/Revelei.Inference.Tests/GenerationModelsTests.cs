@@ -62,7 +62,10 @@ public sealed class GenerationModelsTests : IDisposable
         Assert.Equal(("z-image-turbo", "q4_k", Fit.RunsWell), (rtx4060!.Value.Model.Name, rtx4060.Value.Quantisation, rtx4060.Value.Verdict.Fit));
         Assert.Equal(("z-image-turbo", Fit.CpuOnly), (cpuOnly!.Value.Model.Name, cpuOnly.Value.Verdict.Fit));
         Assert.Null(tiny);
-        Assert.Null(GenerationModels.Recommend(ModelDownloads.Embedded, new MachineProfile(8L << 30, 64L << 30, 500L << 30)));
+
+        // PB104: the embedded catalog lists the generation models, so a fresh install is offered one.
+        var embedded = GenerationModels.Recommend(ModelDownloads.Embedded, new MachineProfile(8L << 30, 64L << 30, 500L << 30));
+        Assert.Equal(("z-image-turbo", "q4_k"), (embedded!.Value.Model.Name, embedded.Value.Quantisation));
     }
 
     private void Install(string model, string quantisation, params (string Role, string Sha)[] files)

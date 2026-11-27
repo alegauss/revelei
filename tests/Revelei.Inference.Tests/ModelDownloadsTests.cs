@@ -234,6 +234,39 @@ public sealed class ModelDownloadsTests : IDisposable
         }
     }
 
+    [Fact]
+    public void TheEmbeddedCatalogListsEveryGenerationModelTheSourcesPin()
+    {
+        // PB104: a fresh install, with no signed catalog, can download every generation model
+        // scripts/generation-sources.json pins, each quantisation's transformer at its own hash.
+        using JsonDocument sources = JsonDocument.Parse(File.ReadAllText(Path.Combine(Repository.Root, "scripts", "generation-sources.json")));
+        ModelManifest embedded = ModelDownloads.Embedded;
+        foreach (JsonElement source in sources.RootElement.GetProperty("models").EnumerateArray())
+        {
+            ManifestModel listed = Assert.IsType<ManifestModel>(embedded.Model(source.GetProperty("name").GetString()!));
+            Assert.Equal(ModelKind.Diffusion, listed.Kind);
+            foreach (JsonProperty quantisation in source.GetProperty("quantisations").EnumerateObject())
+            {
+                ManifestPart transformer = Assert.Single(listed.Quantisations![quantisation.Name].Files, p => p.Role == "transformer");
+                Assert.Equal(quantisation.Value.GetProperty("sha256").GetString(), transformer.File.Sha256);
+                Assert.NotNull(listed.Quantisations[quantisation.Name].Memory);
+            }
+        }
+
+        Assert.Equal(1, embedded.Sequence);
+    }
+
+    [Fact]
+    public void TheEmbeddedCatalogListsNoEngineSoAPackagedBuildOffersTheSameModels()
+    {
+        // PB104, PB92: the CUDA engine is not pinned in the embedded copy, and a Store build drops
+        // engines anyway, so both builds offer the same generation models.
+        Assert.DoesNotContain(ModelDownloads.Embedded.Models, m => m.Kind == ModelKind.Engine);
+        Assert.Equal(
+            ModelDownloads.Embedded.Models.Select(m => m.Name),
+            ModelDownloads.Embedded.ForBuild(packaged: true).Models.Select(m => m.Name));
+    }
+
     private ModelManifest Manifest(params (string Name, byte[] Weights)[] models)
     {
         List<object> entries = [];

@@ -305,8 +305,13 @@ public static class ModelDownloads
     });
 
     /// <summary>
-    /// PB58: the pinned manifest as this build carries it, the very file published at
-    /// <see cref="ManifestUrl"/>, so every size and hash is known without the network.
+    /// PB58: the catalog this build carries, so every size and hash is known without the network.
+    /// PB104: it is schema 2, written by scripts/build-manifest.py --embed: the ONNX models of the
+    /// manifest published at <see cref="ManifestUrl"/> plus the generation models
+    /// scripts/generation-sources.json pins, so a fresh install can download one with no signed
+    /// catalog. It is the floor, not a second source of truth: a signed catalog replaces it, and its
+    /// <see cref="ModelManifest.Sequence"/> is what that catalog must reach (<see cref="ModelCatalog"/>).
+    /// It lists no engine.
     /// </summary>
     public static ModelManifest Embedded => EmbeddedManifest.Value;
 

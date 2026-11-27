@@ -1,115 +1,360 @@
 {
-  "schema": 1,
+  "schema": 2,
   "version": "2",
-  "base_url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200",
+  "sequence": 1,
   "models": [
     {
       "name": "realesrgan-x4plus",
+      "version": "1",
+      "kind": "onnx",
       "task": "upscale",
       "meta": {
         "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/realesrgan-x4plus-meta.json",
         "bytes": 1576,
         "sha256": "853dea4806b087d2e7398ad844b1ede887a7c4f0f4a0984ac9b90f10a26d2628"
       },
-      "variants": {
+      "quantisations": {
         "fp32": {
-          "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/realesrgan-x4plus-fp32.onnx",
-          "bytes": 67051652,
-          "sha256": "8c32294ce23d8ebd1882268e8d8ce32e762806a38fb87b64a1c88c65fd19b797"
+          "files": [
+            {
+              "role": "weights",
+              "file": {
+                "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/realesrgan-x4plus-fp32.onnx",
+                "bytes": 67051652,
+                "sha256": "8c32294ce23d8ebd1882268e8d8ce32e762806a38fb87b64a1c88c65fd19b797"
+              }
+            }
+          ]
         }
       },
       "license": "BSD-3-Clause",
-      "license_url": "https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE"
+      "license_url": "https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE",
+      "non_commercial": false
     },
     {
       "name": "realesrgan-x2plus",
+      "version": "1",
+      "kind": "onnx",
       "task": "upscale",
       "meta": {
         "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/realesrgan-x2plus-meta.json",
         "bytes": 1577,
         "sha256": "96adc10f8da7c23a2e2ee83453a1bc357a4c7da9792eaa3ca9ed5f55607cbc14"
       },
-      "variants": {
+      "quantisations": {
         "fp32": {
-          "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/realesrgan-x2plus-fp32.onnx",
-          "bytes": 67076138,
-          "sha256": "a4f690c4c9e59a2aec20e9ce6a258acf7e1598f4c06ef48710e25757455bcfd4"
+          "files": [
+            {
+              "role": "weights",
+              "file": {
+                "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/realesrgan-x2plus-fp32.onnx",
+                "bytes": 67076138,
+                "sha256": "a4f690c4c9e59a2aec20e9ce6a258acf7e1598f4c06ef48710e25757455bcfd4"
+              }
+            }
+          ]
         }
       },
       "license": "BSD-3-Clause",
-      "license_url": "https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE"
+      "license_url": "https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE",
+      "non_commercial": false
     },
     {
       "name": "gfpgan-v1.4",
+      "version": "1",
+      "kind": "onnx",
       "task": "face-restore",
       "meta": {
         "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/gfpgan-v1.4-meta.json",
         "bytes": 1588,
         "sha256": "13bab6e4edd1be3b97b5f0d1b56c98f2cf0182caf5610fb37465316f2af8e108"
       },
-      "variants": {
+      "quantisations": {
         "fp32": {
-          "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/gfpgan-v1.4-fp32.onnx",
-          "bytes": 340351416,
-          "sha256": "e04f7159b79617a160c8b46280034ead17de2b6eae4b0325796f751d445f8b1b"
+          "files": [
+            {
+              "role": "weights",
+              "file": {
+                "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/gfpgan-v1.4-fp32.onnx",
+                "bytes": 340351416,
+                "sha256": "e04f7159b79617a160c8b46280034ead17de2b6eae4b0325796f751d445f8b1b"
+              }
+            }
+          ]
         }
       },
       "license": "Apache-2.0 with third-party terms",
-      "license_url": "https://github.com/TencentARC/GFPGAN/blob/master/LICENSE"
+      "license_url": "https://github.com/TencentARC/GFPGAN/blob/master/LICENSE",
+      "non_commercial": false
     },
     {
       "name": "scunet-color-real-psnr",
+      "version": "1",
+      "kind": "onnx",
       "task": "denoise",
       "meta": {
         "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/scunet-color-real-psnr-meta.json",
         "bytes": 1603,
         "sha256": "f2963aaf2b0750bbfd8ff86e331849ec1c6999bfa467d0466b1b4883eb4073c0"
       },
-      "variants": {
+      "quantisations": {
         "fp32": {
-          "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/scunet-color-real-psnr-fp32.onnx",
-          "bytes": 72829605,
-          "sha256": "d5aae1d447b267253b5bf57e22c740774aa727932e1d36304f174df9d9ba85e7"
+          "files": [
+            {
+              "role": "weights",
+              "file": {
+                "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/scunet-color-real-psnr-fp32.onnx",
+                "bytes": 72829605,
+                "sha256": "d5aae1d447b267253b5bf57e22c740774aa727932e1d36304f174df9d9ba85e7"
+              }
+            }
+          ]
         }
       },
       "license": "Apache-2.0",
-      "license_url": "https://github.com/cszn/SCUNet/blob/52e440a80a655b01e0b41e9dd9bfe599bc11625e/LICENSE"
+      "license_url": "https://github.com/cszn/SCUNet/blob/52e440a80a655b01e0b41e9dd9bfe599bc11625e/LICENSE",
+      "non_commercial": false
     },
     {
       "name": "vitmatte-small-composition-1k",
+      "version": "1",
+      "kind": "onnx",
       "task": "matting",
       "meta": {
         "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/vitmatte-small-composition-1k-meta.json",
         "bytes": 1470,
         "sha256": "eb6440cf0dc12a0530bb6eb22fe15b0fe453e224c66054a7331937107b5ceaf6"
       },
-      "variants": {
+      "quantisations": {
         "fp32": {
-          "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/vitmatte-small-composition-1k-fp32.onnx",
-          "bytes": 103927729,
-          "sha256": "0b6ff4d8901ec6e1c946cc7704c779324584605a7998a99cf734f00406b43cf2"
+          "files": [
+            {
+              "role": "weights",
+              "file": {
+                "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/vitmatte-small-composition-1k-fp32.onnx",
+                "bytes": 103927729,
+                "sha256": "0b6ff4d8901ec6e1c946cc7704c779324584605a7998a99cf734f00406b43cf2"
+              }
+            }
+          ]
         }
       },
       "license": "Apache-2.0",
-      "license_url": "https://huggingface.co/hustvl/vitmatte-small-composition-1k/blob/6a58ad7646403c1df626fbd746900aec7361ea1d/README.md"
+      "license_url": "https://huggingface.co/hustvl/vitmatte-small-composition-1k/blob/6a58ad7646403c1df626fbd746900aec7361ea1d/README.md",
+      "non_commercial": false
     },
     {
       "name": "rmbg-1.4",
+      "version": "1",
+      "kind": "onnx",
       "task": "background-removal",
       "meta": {
         "url": "https://huggingface.co/alegauss/photo-boost-models/resolve/eac20c9e776aca1d51fc7bdd0448187f959f6200/rmbg-1.4-meta.json",
         "bytes": 1620,
         "sha256": "ed0408b9b6010f910f479147d0cc8355de811ae2d0137678cba26ab87793d286"
       },
-      "variants": {
+      "quantisations": {
         "fp32": {
-          "url": "https://huggingface.co/briaai/RMBG-1.4/resolve/2ceba5a5efaec153162aedea169f76caf9b46cf8/onnx/model.onnx",
-          "bytes": 176153355,
-          "sha256": "8cafcf770b06757c4eaced21b1a88e57fd2b66de01b8045f35f01535ba742e0f"
+          "files": [
+            {
+              "role": "weights",
+              "file": {
+                "url": "https://huggingface.co/briaai/RMBG-1.4/resolve/2ceba5a5efaec153162aedea169f76caf9b46cf8/onnx/model.onnx",
+                "bytes": 176153355,
+                "sha256": "8cafcf770b06757c4eaced21b1a88e57fd2b66de01b8045f35f01535ba742e0f"
+              }
+            }
+          ]
         }
       },
       "license": "bria-rmbg-1.4 (non-commercial)",
-      "license_url": "https://bria.ai/bria-huggingface-model-license-agreement/"
+      "license_url": "https://bria.ai/bria-huggingface-model-license-agreement/",
+      "non_commercial": true
+    },
+    {
+      "name": "z-image-turbo",
+      "version": "1",
+      "kind": "diffusion",
+      "task": "text-to-image",
+      "quantisations": {
+        "q4_k": {
+          "memory": {
+            "video_bytes": 6011733952,
+            "system_bytes": 3906327332
+          },
+          "files": [
+            {
+              "role": "transformer",
+              "file": {
+                "url": "https://huggingface.co/leejet/Z-Image-Turbo-GGUF/resolve/c61c0e422dc8b541b7548cf33a4ef8302b0f8085/z_image_turbo-Q4_K.gguf",
+                "bytes": 3864250304,
+                "sha256": "14b375ab4f226bc5378f68f37e899ef3c2242b8541e61e2bc1aff40976086fbd"
+              }
+            },
+            {
+              "role": "text-encoder",
+              "file": {
+                "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+                "bytes": 2497281120,
+                "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597"
+              }
+            },
+            {
+              "role": "vae",
+              "file": {
+                "url": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files/vae/ae.safetensors",
+                "bytes": 335304388,
+                "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"
+              }
+            }
+          ]
+        },
+        "q8_0": {
+          "memory": {
+            "video_bytes": 8724924352,
+            "system_bytes": 3906327332
+          },
+          "files": [
+            {
+              "role": "transformer",
+              "file": {
+                "url": "https://huggingface.co/leejet/Z-Image-Turbo-GGUF/resolve/c61c0e422dc8b541b7548cf33a4ef8302b0f8085/z_image_turbo-Q8_0.gguf",
+                "bytes": 6577440704,
+                "sha256": "df1c5baa86d1398c979495a6072dbcee79444fdb884a2445582ba0769c44e9a1"
+              }
+            },
+            {
+              "role": "text-encoder",
+              "file": {
+                "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+                "bytes": 2497281120,
+                "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597"
+              }
+            },
+            {
+              "role": "vae",
+              "file": {
+                "url": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files/vae/ae.safetensors",
+                "bytes": 335304388,
+                "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"
+              }
+            }
+          ]
+        }
+      },
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
+      "non_commercial": false,
+      "defaults": {
+        "steps": 8,
+        "guidance": 1.0
+      },
+      "inputs": [
+        "init",
+        "mask"
+      ]
+    },
+    {
+      "name": "flux-2-klein-4b",
+      "version": "1",
+      "kind": "diffusion",
+      "task": "text-to-image",
+      "quantisations": {
+        "q4_0": {
+          "memory": {
+            "video_bytes": 4607862208,
+            "system_bytes": 3907234428
+          },
+          "files": [
+            {
+              "role": "transformer",
+              "file": {
+                "url": "https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/3b1f5a9dc3abb32238b053aeb3d823c30afdacbd/flux-2-klein-4b-Q4_0.gguf",
+                "bytes": 2460378560,
+                "sha256": "d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4"
+              }
+            },
+            {
+              "role": "text-encoder",
+              "file": {
+                "url": "https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/22c9fc8a8c7700b76a1789366280a6a5a1ad1120/Qwen3-4B-Q4_K_M.gguf",
+                "bytes": 2497281312,
+                "sha256": "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a"
+              }
+            },
+            {
+              "role": "vae",
+              "file": {
+                "url": "https://huggingface.co/Comfy-Org/Flux-2-Klein-4B/resolve/5b3abca5c0dc1ecd4eaf3340868d09063fc1c965/split_files/vae/flux2-vae.safetensors",
+                "bytes": 336211292,
+                "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+              }
+            }
+          ]
+        }
+      },
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
+      "non_commercial": false,
+      "defaults": {
+        "steps": 4,
+        "guidance": 1.0
+      },
+      "inputs": [
+        "init",
+        "mask"
+      ]
+    },
+    {
+      "name": "qwen-image",
+      "version": "1",
+      "kind": "diffusion",
+      "task": "text-to-image",
+      "quantisations": {
+        "q4_0": {
+          "memory": {
+            "video_bytes": 14000257568,
+            "system_bytes": 6010620582
+          },
+          "files": [
+            {
+              "role": "transformer",
+              "file": {
+                "url": "https://huggingface.co/QuantStack/Qwen-Image-GGUF/resolve/257f261fa92593bed760aa6fa3f7921a49fea00f/Qwen_Image-Q4_0.gguf",
+                "bytes": 11852773920,
+                "sha256": "ab0f20d548f3bfb197ec0f0f61c15acc2f0f865495fee2941c658fef4391cd61"
+              }
+            },
+            {
+              "role": "text-encoder",
+              "file": {
+                "url": "https://huggingface.co/mradermacher/Qwen2.5-VL-7B-Instruct-GGUF/resolve/cfa2baa09946b211c107e6e104948987a64dd2c1/Qwen2.5-VL-7B-Instruct.Q4_K_M.gguf",
+                "bytes": 4683072512,
+                "sha256": "0f00a930ba3108b6861ddadf74d8ebbd82e257c63eba728e62c3e8970f5eed94"
+              }
+            },
+            {
+              "role": "vae",
+              "file": {
+                "url": "https://huggingface.co/Comfy-Org/Qwen-Image/resolve/1f12b17be14c89b026c51a91d67c32f84bb047bc/split_files/vae/qwen_image_vae.safetensors",
+                "bytes": 253806246,
+                "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f"
+              }
+            }
+          ]
+        }
+      },
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/Qwen/Qwen-Image",
+      "non_commercial": false,
+      "defaults": {
+        "steps": 20,
+        "guidance": 2.5
+      },
+      "inputs": [
+        "init",
+        "mask"
+      ]
     }
   ]
 }
