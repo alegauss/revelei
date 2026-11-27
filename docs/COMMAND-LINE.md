@@ -26,3 +26,32 @@ Revelei says which one in a message box and exits with code 2.
 
 Every flag takes effect. `--quality high` keeps High quality chosen even before the FP32 models are
 downloaded, and each operation then names the model it is missing.
+
+## revelei-cli
+
+`revelei-cli.exe` generates an image without opening a window, for a script that wants the file
+back. It uses the models the app downloaded and the generation engine beside it.
+
+```
+revelei-cli generate --prompt <text> --out <file.png> [--model <name>] [--seed <n>] [--steps <n>]
+                     [--guidance <g>] [--size <W>x<H>] [--negative <text>] [--models <folder>]
+                     [--engine <folder>|fake] [--json]
+revelei-cli models [--models <folder>] [--json]
+```
+
+`generate` writes the image to `--out` (PNG, JPG or WebP by extension, with the prompt and seed in
+a PNG or JPEG) and prints its path, or with `--json` a line such as
+`{"file":"C:\\out\\fox.png","seed":42,"model":"z-image-turbo","width":1024,"height":1024,"seconds":14.2,"model_in_ram":false,"vae_tiling":false}`.
+Without `--model` it uses the first installed generation model; without `--seed`, a new one, which
+the answer gives. The size is in multiples of 16, 1024x1024 by default. Progress goes to stderr, one
+line per step. `models` lists the installed generation models and how each runs on this PC.
+
+A missing model is refused with its name; nothing is downloaded. Ctrl+C stops the run after the
+engine's current step.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | The file was written, or the list printed. |
+| 2 | Refused before anything ran: an option that does not read, a missing model, a prompt the safety check refuses, or no engine. |
+| 3 | The engine ran and failed, including running out of memory after every retry. |
+| 4 | Cancelled with Ctrl+C. |

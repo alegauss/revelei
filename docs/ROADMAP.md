@@ -22,7 +22,7 @@
 
 ## Block J — Generate an image from a prompt
 
-- 📋 **PB97** (deps: PB78 ✅) **Generation is reachable only through the window: no CLI lets a script ask for an image and get the file back** — An unattended pipeline needs Revelei the way jogarei's TV uses VoiceStudio: a CLI that runs headless and returns the file. → §PB97
+- ⏳ **PB97** (deps: PB78 ✅) **Generation is reachable only through the window: no CLI lets a script ask for an image and get the file back** — The edit and reframe verbs, and the installer putting revelei-cli.exe beside Revelei.exe. → §PB97
 - 📋 **PB98** (deps: PB82 ✅) **A WebP exported from a generated image loses its prompt and seed, which PNG and JPEG keep** — SkiaSharp writes WebP without metadata, so a person exporting WebP cannot make the image again or send its settings back to Create. → §PB98
 - 📋 **PB99** (deps: PB83 ✅) **On an NVIDIA card generation runs on the bundled Vulkan engine, 12 times slower at 1024 px than CUDA** — The CUDA build is 914 MB, too large for every installer, so it has to arrive as a download offered only where an NVIDIA GPU can use it. → §PB99
 
@@ -60,6 +60,12 @@
 - **Extend widens an open image with a fill model from the editor** The editor offers
   Extend with an aspect and anchor on an open image; it runs Reframe with an installed
   fill model and adds the result to the history, with the seed shown.
+
+## Done when — PB97
+
+- **An installed Revelei answers revelei-cli edit and reframe** The publish puts
+  revelei-cli.exe beside Revelei.exe, and edit (image, mask or references, strength) and
+  reframe (image, aspect, anchor) run through it with the same exit codes.
 
 ## Non-goals
 

@@ -23,6 +23,9 @@ public sealed class LayeringTests
         ["Revelei.Generation"] = ImagingOnly,
         ["Revelei.Generation.Host"] = ["Revelei.Generation"],
         ["Revelei.App"] = EveryLayer,
+
+        // PB97: the command-line client generates without the app, its WPF or Render.
+        ["Revelei.Cli"] = ["Revelei.Imaging", "Revelei.Inference", "Revelei.Generation", "Revelei.Generation.Host"],
     };
 
     public static TheoryData<string, string[]> Layering

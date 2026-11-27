@@ -1,0 +1,135 @@
+using System.Globalization;
+
+namespace Revelei.Cli;
+
+/// <summary>PB97: a command's flags, every one taking a value after a space, except --json.</summary>
+internal sealed record Options
+{
+    private static readonly string[] Valued = ["--prompt", "--out", "--model", "--seed", "--steps", "--guidance", "--size", "--negative", "--models", "--engine"];
+
+    /// <summary>What to draw.</summary>
+    public string? Prompt { get; private init; }
+
+    /// <summary>The file to write; its extension picks PNG, JPEG or WebP.</summary>
+    public string? Out { get; private init; }
+
+    /// <summary>The model's folder name, or null for the first installed.</summary>
+    public string? Model { get; private init; }
+
+    /// <summary>The seed, or null for a new one.</summary>
+    public long? Seed { get; private init; }
+
+    /// <summary>Sampling steps, or null for the model's own.</summary>
+    public int? Steps { get; private init; }
+
+    /// <summary>Guidance, or null for the model's own.</summary>
+    public float? Guidance { get; private init; }
+
+    /// <summary>Columns.</summary>
+    public int Width { get; private init; } = 1024;
+
+    /// <summary>Rows.</summary>
+    public int Height { get; private init; } = 1024;
+
+    /// <summary>What to avoid.</summary>
+    public string? Negative { get; private init; }
+
+    /// <summary>Where the models are: --models, else the app's own folder.</summary>
+    public string ModelsFolder { get; private init; } = DefaultModels;
+
+    /// <summary>--engine's folder or "fake".</summary>
+    public string? Engine { get; private init; }
+
+    /// <summary>Answer in JSON.</summary>
+    public bool Json { get; private init; }
+
+    /// <summary>%LOCALAPPDATA%\Revelei\models, the app's download folder.</summary>
+    public static string DefaultModels =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Revelei", "models");
+
+    /// <summary>The engine the installer puts beside the app, and so beside this CLI.</summary>
+    public static string BundledEngine => Path.Combine(AppContext.BaseDirectory, "engine");
+
+    /// <summary>What the host is started with, as the app does it; null with no engine.</summary>
+    public IReadOnlyList<string>? EngineArguments => Engine switch
+    {
+        "fake" => ["--fake"],
+        { } folder => ["--engine", folder],
+        null when File.Exists(Path.Combine(BundledEngine, "stable-diffusion.dll")) => ["--engine", BundledEngine],
+        _ => null,
+    };
+
+    /// <summary>Reads the flags; a flag it does not know, or a value that does not read, is refused by name.</summary>
+    /// <param name="args">The flags after the command.</param>
+    /// <param name="options">The options.</param>
+    /// <param name="error">Why it was refused.</param>
+    /// <returns>Whether it read.</returns>
+    public static bool TryParse(IReadOnlyList<string> args, out Options? options, out string? error)
+    {
+        Options read = new();
+        options = null;
+        for (int i = 0; i < args.Count; i++)
+        {
+            string flag = args[i];
+            if (flag == "--json")
+            {
+                read = read with { Json = true };
+                continue;
+            }
+
+            if (!Valued.Contains(flag, StringComparer.Ordinal))
+            {
+                error = $"Unknown option {flag}.";
+                return false;
+            }
+
+            if (i + 1 >= args.Count)
+            {
+                error = $"{flag} needs a value.";
+                return false;
+            }
+
+            string value = args[++i];
+            Options? next = flag switch
+            {
+                "--prompt" => read with { Prompt = value },
+                "--out" => read with { Out = value },
+                "--model" => read with { Model = value },
+                "--negative" => read with { Negative = value },
+                "--models" => read with { ModelsFolder = value },
+                "--engine" => read with { Engine = value },
+                "--seed" => long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long seed) ? read with { Seed = seed } : null,
+                "--steps" => int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int steps) && steps is >= 1 and <= 200 ? read with { Steps = steps } : null,
+                "--guidance" => float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float guidance) && guidance is >= 0 and <= 30 ? read with { Guidance = guidance } : null,
+                "--size" => Size(value) is { } size ? read with { Width = size.Width, Height = size.Height } : null,
+                _ => null,
+            };
+            if (next is null)
+            {
+                error = $"{flag} {value} does not read.";
+                return false;
+            }
+
+            read = next;
+        }
+
+        if (read.Engine is { } engine && engine != "fake" && !Directory.Exists(engine))
+        {
+            error = $"--engine {engine} is not a folder, nor fake.";
+            return false;
+        }
+
+        options = read;
+        error = null;
+        return true;
+    }
+
+    // WxH in multiples of 16, as the engine takes.
+    private static (int Width, int Height)? Size(string value) =>
+        value.Split('x') is [{ } w, { } h]
+            && int.TryParse(w, NumberStyles.Integer, CultureInfo.InvariantCulture, out int width)
+            && int.TryParse(h, NumberStyles.Integer, CultureInfo.InvariantCulture, out int height)
+            && width is >= 64 and <= 4096 && height is >= 64 and <= 4096 && width % 16 == 0 && height % 16 == 0
+            ? (width, height)
+            : null;
+}

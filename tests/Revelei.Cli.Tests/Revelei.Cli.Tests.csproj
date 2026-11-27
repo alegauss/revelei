@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <RootNamespace>Revelei.Cli.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Revelei.Cli\Revelei.Cli.csproj" />
+    <!-- PB97: the host the CLI drives, copied beside the tests so they start the real exe. -->
+    <ProjectReference Include="..\..\src\Revelei.Generation.Host\Revelei.Generation.Host.csproj" />
+  </ItemGroup>
+
+</Project>

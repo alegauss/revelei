@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- PB97: revelei-cli, generation without a window, for scripts that want an image back. It
+       drives the generation host directly and stands beside Revelei.exe; it never references the
+       app or its WPF. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Revelei.Inference's, which Windows ML sets (PB43). -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <RootNamespace>Revelei.Cli</RootNamespace>
+    <AssemblyName>revelei-cli</AssemblyName>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Revelei.Imaging\Revelei.Imaging.csproj" />
+    <ProjectReference Include="..\Revelei.Inference\Revelei.Inference.csproj" />
+    <ProjectReference Include="..\Revelei.Generation\Revelei.Generation.csproj" />
+    <!-- The host process it drives, copied beside it. -->
+    <ProjectReference Include="..\Revelei.Generation.Host\Revelei.Generation.Host.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Revelei.Cli.Tests" />
+  </ItemGroup>
+
+</Project>
