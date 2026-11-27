@@ -14,6 +14,7 @@
 
 - ⏸ **PB86** (deps: —) **Every published release is still PhotoBoost, and the README sends people to a Revelei installer that does not exist** — set aside (The owner publishes; needs PhotoBoost 0.3.0): The next release ships under the new name, so the page, the release and the README finally say the same thing. → §PB86
 - ⏸ **PB90** (deps: —) **No MSIX package exists, so there is nothing to upload to the Store and nothing to install locally to test that path** — set aside (Needs a person on a desk with a model): The VM gate, then Create's host process and the restart after moving models, seen in the registered package. → §PB90
+- ⏸ **PB91** (deps: PB90 ✅) **A Store release means typing the listing, uploading screenshots and the package by hand in Partner Center** — set aside (Waits for the first submission by hand): store-submit.ps1 sending the package and screenshots through the submission API, after the first submission by hand. → §PB91
 
 ## Block G — Phase 2: denoising
 
