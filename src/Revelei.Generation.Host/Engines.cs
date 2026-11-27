@@ -102,7 +102,19 @@ internal sealed class NativeEngine : IEngine
         generate.SampleParams.SampleSteps = request.Steps;
         generate.SampleParams.Guidance.TxtCfg = request.Guidance;
         generate.VaeTilingParams.Enabled = request.VaeTiling ? (byte)1 : (byte)0;
-        bool ok = Native.generate_image(context, ref generate, out nint result);
+        List<nint> inputs = [];
+        bool ok;
+        nint result;
+        try
+        {
+            Inputs(request, ref generate, inputs);
+            ok = Native.generate_image(context, ref generate, out result);
+        }
+        finally
+        {
+            inputs.ForEach(Marshal.FreeHGlobal);
+        }
+
         if (!ok || result == 0)
         {
             return cancelled ? null : throw Failed();
@@ -167,6 +179,43 @@ internal sealed class NativeEngine : IEngine
         }
 
         loaded = wanted;
+    }
+
+    // PB94: the init image, its mask and the reference images, in memory the call reads and the
+    // caller frees once it returns.
+    private static void Inputs(GenerationRequest request, ref SdImgGenParams generate, List<nint> owned)
+    {
+        if (request.InitImage is { } init)
+        {
+            generate.InitImage = Image(GenerationInputs.Rgb(init, request.Width, request.Height), 3, owned);
+            generate.Strength = Math.Clamp(request.Strength, 0, 1);
+            if (request.Mask is { } mask)
+            {
+                generate.MaskImage = Image(GenerationInputs.Gray(mask, request.Width, request.Height), 1, owned);
+            }
+        }
+
+        if (request.References is { Count: > 0 } references)
+        {
+            int size = Marshal.SizeOf<SdImage>();
+            nint array = Marshal.AllocHGlobal(size * references.Count);
+            owned.Add(array);
+            for (int i = 0; i < references.Count; i++)
+            {
+                Marshal.StructureToPtr(Image(GenerationInputs.Rgb(references[i]), 3, owned), array + (i * size), fDeleteOld: false);
+            }
+
+            generate.RefImages = array;
+            generate.RefImagesCount = references.Count;
+        }
+    }
+
+    private static SdImage Image((byte[] Pixels, int Width, int Height) read, int channels, List<nint> owned)
+    {
+        nint data = Marshal.AllocHGlobal(read.Pixels.Length);
+        owned.Add(data);
+        Marshal.Copy(read.Pixels, 0, data, read.Pixels.Length);
+        return new SdImage { Width = (uint)read.Width, Height = (uint)read.Height, Channel = (uint)channels, Data = data };
     }
 
     private GenerationFailedException Failed()
@@ -280,6 +329,22 @@ internal sealed class FakeEngine : IEngine
                 rgba[at + 1] = (byte)(y * 255 / Math.Max(1, request.Height - 1));
                 rgba[at + 2] = (byte)(request.Seed % 256);
                 rgba[at + 3] = byte.MaxValue;
+            }
+        }
+
+        // PB94: an init image is kept where the mask is black, and elsewhere blended toward the
+        // gradient by the strength, so strength 0 or an all-black mask gives the init image back.
+        if (request.InitImage is { } init)
+        {
+            (byte[] start, _, _) = GenerationInputs.Rgb(init, request.Width, request.Height);
+            byte[]? mask = request.Mask is { } m ? GenerationInputs.Gray(m, request.Width, request.Height).Pixels : null;
+            for (int p = 0; p < request.Width * request.Height; p++)
+            {
+                float redraw = Math.Clamp(request.Strength, 0, 1) * (mask is null ? 1 : mask[p] / 255f);
+                for (int c = 0; c < 3; c++)
+                {
+                    rgba[(p * 4) + c] = (byte)MathF.Round((start[(p * 3) + c] * (1 - redraw)) + (rgba[(p * 4) + c] * redraw));
+                }
             }
         }
 

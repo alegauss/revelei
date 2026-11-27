@@ -16,6 +16,10 @@ namespace Revelei.Generation;
 /// <param name="Offload">Keep the weights in RAM and stream them, for a model larger than video memory.</param>
 /// <param name="NegativePrompt">What to avoid, for a model that uses one.</param>
 /// <param name="VaeTiling">Decode the image in tiles, which is where most 8 GB cards run out at 1024 px and above (PB81).</param>
+/// <param name="InitImage">PB94: an image to start from (image-to-image), resized to the request's size.</param>
+/// <param name="Mask">PB94: with an init image, where it may be painted: white is redrawn, black kept (inpainting).</param>
+/// <param name="Strength">PB94: with an init image, how much of it is redrawn, from 0 (kept) to 1 (all).</param>
+/// <param name="References">PB94: reference images a model with edit conditioning works from (FLUX Kontext, Qwen-Image-Edit).</param>
 public sealed record GenerationRequest(
     string DiffusionModel,
     string TextEncoder,
@@ -28,7 +32,61 @@ public sealed record GenerationRequest(
     long Seed = 42,
     bool Offload = false,
     string? NegativePrompt = null,
-    bool VaeTiling = false);
+    bool VaeTiling = false,
+    string? InitImage = null,
+    string? Mask = null,
+    float Strength = 0.75f,
+    IReadOnlyList<string>? References = null);
+
+/// <summary>
+/// PB94: an input image as the engine takes it: 8-bit RGB, or one channel for a mask, row by row,
+/// read with Revelei.Imaging and resized to the size asked for. The host hands these to
+/// stable-diffusion.cpp; the stand-in engine reads them the same way.
+/// </summary>
+internal static class GenerationInputs
+{
+    /// <summary>The image's pixels as RGB8.</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="width">Columns wanted, or 0 for the image's own.</param>
+    /// <param name="height">Rows wanted, or 0 for the image's own.</param>
+    /// <returns>The pixels and their size.</returns>
+    public static (byte[] Pixels, int Width, int Height) Rgb(string path, int width = 0, int height = 0) => Channels(path, width, height, mask: false);
+
+    /// <summary>A mask's pixels as one 8-bit channel, its luminance.</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="width">Columns wanted.</param>
+    /// <param name="height">Rows wanted.</param>
+    /// <returns>The pixels and their size.</returns>
+    public static (byte[] Pixels, int Width, int Height) Gray(string path, int width, int height) => Channels(path, width, height, mask: true);
+
+    private static (byte[] Pixels, int Width, int Height) Channels(string path, int width, int height, bool mask)
+    {
+        Revelei.Imaging.RgbaImage image = Revelei.Imaging.ImageDecoder.Decode(path);
+        if (width > 0 && height > 0 && (image.Width != width || image.Height != height))
+        {
+            image = Revelei.Imaging.ImageResampler.Resize(image, width, height);
+        }
+
+        int channels = mask ? 1 : 3;
+        byte[] pixels = new byte[image.Width * image.Height * channels];
+        ReadOnlySpan<ushort> samples = image.Samples;
+        for (int p = 0, o = 0; p < samples.Length; p += 4, o += channels)
+        {
+            if (mask)
+            {
+                pixels[o] = Revelei.Imaging.RgbaImage.To8((ushort)((samples[p] * 299 + samples[p + 1] * 587 + samples[p + 2] * 114) / 1000));
+            }
+            else
+            {
+                pixels[o] = Revelei.Imaging.RgbaImage.To8(samples[p]);
+                pixels[o + 1] = Revelei.Imaging.RgbaImage.To8(samples[p + 1]);
+                pixels[o + 2] = Revelei.Imaging.RgbaImage.To8(samples[p + 2]);
+            }
+        }
+
+        return (pixels, image.Width, image.Height);
+    }
+}
 
 /// <summary>What a generation is doing.</summary>
 public enum GenerationStage
