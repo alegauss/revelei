@@ -24,8 +24,6 @@
 
 ## Block K — Reframe that matches Ideogram
 
-- ⏳ **PB113** (deps: PB106 ✅, PB107 ✅, PB108 ✅, PB109 ✅, PB110 ✅, PB111 ✅) (from: jogarei) **Whether a reframe beats Ideogram is judged by eye over hand-run jobs, so no default is backed by a measurement** — A run on the RTX desk with licensed inputs sets the defaults. → §PB113
-
 ## Done when — PB90
 
 - **The registered package generates an image and restarts after a models move** In the
