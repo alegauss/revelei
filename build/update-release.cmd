@@ -90,8 +90,9 @@ if errorlevel 1 (
     exit /b 1
 )
 
-REM The release, with the installer attached and the notes GitHub generates.
-gh release create "v%~1" "%SETUP%" --title "Revelei v%~1" --generate-notes
+REM The release, with the installer attached: build\RELEASE-NOTES.md says what changed for a person
+REM and for a script (PB118), and GitHub's generated list of commits follows it.
+gh release create "v%~1" "%SETUP%" --title "Revelei v%~1" --notes-file "%~dp0RELEASE-NOTES.md" --generate-notes
 if errorlevel 1 (
     echo *** ERROR: could not create the GitHub release. ***
     exit /b 1

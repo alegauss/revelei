@@ -24,8 +24,6 @@
 
 ## Block K — Reframe that matches Ideogram
 
-- 📋 **PB118** (deps: —) (from: jogarei) **An installed revelei-cli is not on PATH, so a script finds it through a path set by hand** — Jogarei TV draws every thumbnail with the CLI, and the installer and MSIX carry it but put nothing on PATH, while PB86 publishes the release. → §PB118
-
 ## Done when — PB90
 
 - **The registered package generates an image and restarts after a models move** In the

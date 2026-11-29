@@ -336,26 +336,21 @@ side-by-side with Ideogram's outputs stays in Jogarei, which owns those files.
 
 ### §PB118 revelei-cli on PATH after an install
 
-Block K made `revelei-cli` good enough to replace Ideogram in Jogarei TV's thumbnails,
-and Jogarei now calls it on every one. The release itself is already built to carry it:
-`build/publish.cmd` publishes `revelei-cli.exe` beside `Revelei.exe` (PB97) with the
-engine and models staged, so the next installer has it. Cutting and publishing that
-release under the Revelei name is PB86's step, set aside until the owner publishes.
+The buildable half shipped: `installer.iss` offers an unchecked "add revelei-cli to
+PATH" task (HKCU Path, added once, removed by the uninstaller), the MSIX declares a
+second application `ReveleiCli` with a console subsystem and a `revelei-cli.exe`
+execution alias, and `update-release.cmd` attaches `build/RELEASE-NOTES.md` ahead of
+GitHub's generated list. The installer compiled with ISCC and the manifest packed with
+makeappx; neither was installed.
 
-What no build does is make the CLI reachable. `installer.iss` never touches PATH, and
-the MSIX manifest declares only `Revelei.exe`, with no execution alias. So even an
-installed copy is found through a path someone typed into an environment variable, which
-is how Jogarei's scripts find the source build today.
+What is left is the check on a machine that never had Revelei, once PB86 publishes the
+release:
 
-What it takes:
+- Install with the PATH task checked; in a new shell, `revelei-cli models download
+  flux-2-klein-4b`, then `revelei-cli reframe --image <key art> --aspect 16:9 --out x.png`
+  with no other setup (no `--engine`, no `--models`).
+- Uninstall, and the install folder is gone from the user's Path while every other entry
+  stays.
+- The same from the Store package: `revelei-cli` answers from a new shell through the alias.
 
-- The installer offers, as an opt-in task, to put the install folder on the user's PATH;
-  the uninstaller takes it off, and an upgrade does not add it twice.
-- The MSIX declares an `AppExecutionAlias` for `revelei-cli.exe`, so a Store install
-  answers `revelei-cli` from any shell. The Store package still refuses
-  `models download engine-cuda12`.
-- The release notes `build\update-release.cmd` drafts name what changed since 0.3.0 for a
-  person and for a script: Create, reframe through an edit model, `models download`,
-  `--upscale`, the memory fallback.
-- Checked on a fresh machine: after installing, `revelei-cli models download
-  flux-2-klein-4b` and a reframe run from a new shell with no other setup.
+Anything that fails there is a new line, not this one.

@@ -48,7 +48,9 @@ revelei-cli models default [<name>] [--models <folder>] [--json]
 revelei-cli models token [--clear]
 ```
 
-The installer puts it beside `Revelei.exe`.
+The installer puts it beside `Revelei.exe`, and offers (unchecked) to add that folder to your
+PATH so `revelei-cli` runs from any terminal; the uninstaller takes it off again. The Microsoft
+Store package answers `revelei-cli` from any shell through an execution alias.
 
 `edit` starts from `--image`, at its own size unless `--size` says otherwise: `--strength` is how
 much of it is redrawn (0 keeps it, 1 redraws all, 0.75 by default), a `--mask` limits the redraw

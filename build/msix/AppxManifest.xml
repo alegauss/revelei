@@ -8,14 +8,18 @@
   the package, so Publisher must match the reservation exactly or the upload is refused. MsixTests holds
   both, the Windows floor and the logos to what they must be.
 
-  MinVersion is installer.iss's: Windows 10 19H1, the floor Windows ML (PB43) names. No startup task and
-  no execution alias: Revelei is opened from Start, never from a shell or at sign-in.
+  MinVersion is installer.iss's: Windows 10 19H1, the floor Windows ML (PB43) names. No startup task:
+  Revelei is opened from Start. PB118: revelei-cli is a second application with no Start entry, a
+  console subsystem and an execution alias, so a script calls `revelei-cli` from any shell.
 -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap rescap">
+  IgnorableNamespaces="uap uap3 desktop desktop4 rescap">
 
   <Identity Name="Alegauss.Revelei"
             Publisher="CN=1ADDE401-7D09-4729-8E49-C28AEEA80170"
@@ -45,6 +49,23 @@
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png" />
+    </Application>
+    <Application Id="ReveleiCli" Executable="revelei-cli.exe" EntryPoint="Windows.FullTrustApplication"
+                 desktop4:Subsystem="console" desktop4:SupportsMultipleInstances="true">
+      <uap:VisualElements
+        DisplayName="revelei-cli"
+        Description="Generate, edit and reframe images from a script."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png"
+        AppListEntry="none" />
+      <Extensions>
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="revelei-cli.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="revelei-cli.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+      </Extensions>
     </Application>
   </Applications>
 

@@ -83,6 +83,31 @@ public sealed partial class InstallerTests
     }
 
     [Fact]
+    public void TheInstallerOffersToPutTheCliOnPathAndTakesItOffAgain()
+    {
+        // PB118: an installed revelei-cli was found only through a path typed by hand.
+        string script = File.ReadAllText(Path.Combine(Repository.Root, "build", "installer.iss"));
+
+        Assert.Matches(@"(?m)^Name: ""addtopath"";.*Flags: unchecked$", script); // opt-in
+        Assert.Contains("ChangesEnvironment=yes", script, StringComparison.Ordinal);
+        Assert.Matches(@"(?m)^Root: HKCU; Subkey: ""Environment"";.*Tasks: addtopath; Check: NeedsAddPath", script);
+        Assert.Contains("procedure CurUninstallStepChanged", script, StringComparison.Ordinal);
+        Assert.Contains("english.AddToPath=", script, StringComparison.Ordinal);
+        Assert.Contains("brazilianportuguese.AddToPath=", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheReleaseCarriesNotesForAPersonAndForAScript()
+    {
+        // PB118: GitHub's generated list of commits said nothing a script owner could act on.
+        string notes = File.ReadAllText(Path.Combine(Repository.Root, "build", "RELEASE-NOTES.md"));
+
+        Assert.Contains("## For a person", notes, StringComparison.Ordinal);
+        Assert.Contains("## For a script", notes, StringComparison.Ordinal);
+        Assert.Contains(@"--notes-file ""%~dp0RELEASE-NOTES.md""", File.ReadAllText(Path.Combine(Repository.Root, "build", "update-release.cmd")), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ThePublishStagesTheEngineThatBothPackagesCarry()
     {
         // PB83: the installer and the MSIX are both made from artifacts\publish, so staging there is enough.

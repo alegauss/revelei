@@ -34,13 +34,23 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.18362
 CloseApplications=yes
 RestartApplications=no
+; PB118: the "on PATH" task changes the user's Path, which open shells learn from this broadcast.
+ChangesEnvironment=yes
 
 [Languages]
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[CustomMessages]
+english.AddToPath=Add revelei-cli to PATH, so scripts can run it from any terminal
+brazilianportuguese.AddToPath=Adicionar o revelei-cli ao PATH, para scripts o usarem em qualquer terminal
+english.CommandLine=Command line:
+brazilianportuguese.CommandLine=Linha de comando:
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+; PB118: opt-in, since it changes every shell the user opens; the uninstaller takes it off again.
+Name: "addtopath"; Description: "{cm:AddToPath}"; GroupDescription: "{cm:CommandLine}"; Flags: unchecked
 
 [Files]
 ; The single-file exe and the natives ONNX Runtime, DirectML, WPF and SkiaSharp load from beside
@@ -63,6 +73,11 @@ Type: files; Name: "{autodesktop}\PhotoBoost.lnk"
 ; installer no longer lists, so uninstalling removes the whole bundled folder rather than leaving them.
 Type: filesandordirs; Name: "{app}\models"
 
+[Registry]
+; PB118: the install folder, where revelei-cli.exe stands beside Revelei.exe, appended to the user's
+; Path once; NeedsAddPath keeps an upgrade from adding it a second time.
+Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Tasks: addtopath; Check: NeedsAddPath(ExpandConstant('{app}'))
+
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
@@ -70,3 +85,39 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// PB118: whether the user's Path already lists the folder, compared whole and without case.
+function NeedsAddPath(Folder: string): Boolean;
+var
+  Path: string;
+begin
+  if not RegQueryStringValue(HKCU, 'Environment', 'Path', Path) then
+  begin
+    Result := True;
+    exit;
+  end;
+  Result := Pos(';' + Uppercase(Folder) + ';', ';' + Uppercase(Path) + ';') = 0;
+end;
+
+// PB118: the uninstaller takes the folder back off the user's Path, leaving every other entry.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Path, Folder: string;
+  At: Integer;
+begin
+  if CurUninstallStep <> usPostUninstall then
+    exit;
+  if not RegQueryStringValue(HKCU, 'Environment', 'Path', Path) then
+    exit;
+  Folder := ExpandConstant('{app}');
+  At := Pos(';' + Uppercase(Folder) + ';', ';' + Uppercase(Path) + ';');
+  if At = 0 then
+    exit;
+  // At is 1-based in ';' + Path + ';', so the entry starts at At in Path and its ';' precedes it.
+  if At = 1 then
+    Delete(Path, 1, Length(Folder) + 1)
+  else
+    Delete(Path, At - 1, Length(Folder) + 1);
+  RegWriteExpandStringValue(HKCU, 'Environment', 'Path', Path);
+end;

@@ -53,7 +53,26 @@ public sealed partial class MsixTests
         string? assembly = XDocument.Load(Path.Combine(Repository.Root, "src", "Revelei.App", "Revelei.App.csproj"))
             .Descendants("AssemblyName").Single().Value;
 
-        Assert.Equal(assembly + ".exe", Manifest().Descendants(Foundation + "Application").Single().Attribute("Executable")!.Value);
+        Assert.Equal(assembly + ".exe", Manifest().Descendants(Foundation + "Application").Single(a => a.Attribute("Id")!.Value == "Revelei").Attribute("Executable")!.Value);
+    }
+
+    [Fact]
+    public void TheCliAnswersFromAnyShellThroughAnExecutionAliasAndHasNoStartEntry()
+    {
+        // PB118: a Store install carried revelei-cli.exe and nothing on PATH, so a script typed its path by hand.
+        XNamespace uap3 = "http://schemas.microsoft.com/appx/manifest/uap/windows10/3";
+        XNamespace desktop = "http://schemas.microsoft.com/appx/manifest/desktop/windows10";
+        XNamespace desktop4 = "http://schemas.microsoft.com/appx/manifest/desktop/windows10/4";
+        string? assembly = XDocument.Load(Path.Combine(Repository.Root, "src", "Revelei.Cli", "Revelei.Cli.csproj"))
+            .Descendants("AssemblyName").Single().Value;
+        XElement cli = Manifest().Descendants(Foundation + "Application").Single(a => a.Attribute("Id")!.Value == "ReveleiCli");
+
+        Assert.Equal(assembly + ".exe", cli.Attribute("Executable")!.Value);
+        Assert.Equal("console", cli.Attribute(desktop4 + "Subsystem")!.Value);
+        Assert.Equal("none", cli.Element(Uap + "VisualElements")!.Attribute("AppListEntry")!.Value);
+        XElement alias = cli.Descendants(uap3 + "Extension").Single(e => e.Attribute("Category")!.Value == "windows.appExecutionAlias");
+        Assert.Equal(assembly + ".exe", alias.Attribute("Executable")!.Value);
+        Assert.Equal(assembly + ".exe", alias.Descendants(desktop + "ExecutionAlias").Single().Attribute("Alias")!.Value);
     }
 
     [Fact]
