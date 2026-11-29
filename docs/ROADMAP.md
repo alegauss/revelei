@@ -24,7 +24,6 @@
 
 ## Block K — Reframe that matches Ideogram
 
-- 📋 **PB115** (deps: PB110 ✅, PB114 ✅) (from: jogarei) **Reframe defaults to the fill path, which still leaves a blurred band where the original ends** — FLUX.2 klein through edit with no prompt measured best on both Jogarei key arts, with no seam and no prompt to write. → §PB115
 - 📋 **PB116** (deps: —) (from: jogarei) **A source build of revelei-cli has no engine and no bundled models beside it, so every call must pass --engine** — No release ships the CLI yet, and a source build has neither the engine nor the bundled models, so a script unpacks them by hand. → §PB116
 - 📋 **PB117** (deps: PB116) (from: jogarei) **When Real-ESRGAN is missing, a large size is drawn straight from the model and the warning names no way to fetch it** — Jogarei's 2560x1440 backgrounds lost the PB111 upscale pass; the warning said only "not installed", and models --available hides the fix. → §PB117
 - 📋 **PB118** (deps: —) (from: jogarei) **An installed revelei-cli is not on PATH, so a script finds it through a path set by hand** — Jogarei TV draws every thumbnail with the CLI, and the installer and MSIX carry it but put nothing on PATH, while PB86 publishes the release. → §PB118

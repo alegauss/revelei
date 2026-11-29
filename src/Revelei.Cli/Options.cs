@@ -21,6 +21,9 @@ internal sealed record Options
     /// <summary>PB108: reframe: how the seam is made, each choice comparable by the reframe benchmark.</summary>
     public Revelei.Generation.ReframeOptions Seam { get; private init; } = Revelei.Generation.ReframeOptions.Default;
 
+    /// <summary>PB115: whether --via was given; without it, reframe takes the edit path when the model takes references.</summary>
+    public bool ViaGiven { get; private init; }
+
     /// <summary>PB105: models download: which quantisation, or null for the one this PC runs best.</summary>
     public string? Quantisation { get; private init; }
 
@@ -175,8 +178,8 @@ internal sealed record Options
                 },
                 "--via" => value switch
                 {
-                    "fill" => read with { Seam = read.Seam with { Via = Revelei.Generation.ReframeVia.Fill } },
-                    "edit" => read with { Seam = read.Seam with { Via = Revelei.Generation.ReframeVia.Edit } },
+                    "fill" => read with { Seam = read.Seam with { Via = Revelei.Generation.ReframeVia.Fill }, ViaGiven = true },
+                    "edit" => read with { Seam = read.Seam with { Via = Revelei.Generation.ReframeVia.Edit }, ViaGiven = true },
                     _ => null,
                 },
                 "--seam-match" => value switch

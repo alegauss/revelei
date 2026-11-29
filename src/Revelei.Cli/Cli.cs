@@ -418,6 +418,20 @@ internal static class Cli
             return await RefuseAsync(stderr, $"{model.Title} does not fit this PC: {refused.Reason}").ConfigureAwait(false);
         }
 
+        // PB115: without --via, a model that takes reference images reframes through the edit path,
+        // which left no seam on Jogarei's key arts; one that does not falls back to outpainting.
+        // ReframeOptions.Default keeps the fill path, which the bench's presets are built from.
+        ReframeOptions seam = options.Seam;
+        if (reframes && !options.ViaGiven)
+        {
+            viaEdit = GenerationModels.Refusal(model, init, mask, references: true) is null;
+            references = viaEdit;
+            seam = seam with { Via = viaEdit ? ReframeVia.Edit : ReframeVia.Fill };
+            await stderr.WriteLineAsync(viaEdit
+                ? $"reframing through the edit path: {model.Title} takes the original as a reference; --via fill outpaints instead"
+                : $"reframing by outpainting (the fill path): {model.Title} takes no reference image; an edit model such as flux-2-klein-4b reframes with no seam").ConfigureAwait(false);
+        }
+
         if (reframes && !viaEdit && GenerationModels.ReframeRefusal(model, options.Prompt, options.NoCaption) is { } blind)
         {
             return await RefuseAsync(stderr, blind).ConfigureAwait(false);
@@ -480,7 +494,7 @@ internal static class Cli
         Stopwatch clock = Stopwatch.StartNew();
         try
         {
-            ReframePlan? plan = reframes ? Reframe.Plan(original!.Width, original.Height, options.Aspect!.Value.Width, options.Aspect.Value.Height, options.Anchor, options.Seam) : null;
+            ReframePlan? plan = reframes ? Reframe.Plan(original!.Width, original.Height, options.Aspect!.Value.Width, options.Aspect.Value.Height, options.Anchor, seam) : null;
             RgbaImage image;
             GenerationRequest used;
             await using (GenerationClient client = new(Path.Combine(AppContext.BaseDirectory, "Revelei.Generation.Host.exe"), engine))
@@ -524,7 +538,7 @@ internal static class Cli
             ImageEncoder.Save(image, file, new EncodeOptions(ImageEncoder.FormatFor(file) ?? ImageFormat.Png, Parameters: made));
             double seconds = Math.Round(clock.Elapsed.TotalSeconds, 1);
             await stdout.WriteLineAsync(options.Json
-                ? JsonSerializer.Serialize(new { File = file, Seed = seed, Model = model.Name, Width = image.Width, Height = image.Height, Seconds = seconds, ModelInRam = used.Offload, VaeTiling = used.VaeTiling, Passes = verb == "reframe" && options.Seam.Harmonise is not null ? 2 : 1, ModelWidth = generatedSize.Width, ModelHeight = generatedSize.Height, Upscaler = factor is { } u ? Upscale.ModelFor(u) : null, Engine = EngineName(engine) }, Json)
+                ? JsonSerializer.Serialize(new { File = file, Seed = seed, Model = model.Name, Width = image.Width, Height = image.Height, Seconds = seconds, ModelInRam = used.Offload, VaeTiling = used.VaeTiling, Passes = verb == "reframe" && seam.Harmonise is not null ? 2 : 1, Via = reframes ? (viaEdit ? "edit" : "fill") : null, ModelWidth = generatedSize.Width, ModelHeight = generatedSize.Height, Upscaler = factor is { } u ? Upscale.ModelFor(u) : null, Engine = EngineName(engine) }, Json)
                 : file).ConfigureAwait(false);
             return Ok;
         }

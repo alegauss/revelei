@@ -334,33 +334,6 @@ What it takes:
 The seam score is the bench's own measure; nothing here calls or stores Ideogram. The
 side-by-side with Ideogram's outputs stays in Jogarei, which owns those files.
 
-### §PB115 Reframe defaults to the edit path
-
-On 2026-11-27 Jogarei ran two key arts through every reframe path, Vulkan, RTX 4060,
-fixed seeds:
-
-- Fill path, Z-Image or FLUX.2 klein, with or without harmonising (PB108, PB109): a
-  blurred band still marks the original's edge, and Z-Image's second pass smeared one
-  tree. 22 to 274 s.
-- Edit path (PB110), FLUX.2 klein, written prompt: no seam, but the margins repeat what the
-  prompt names on both sides. About 95 s.
-- Edit path, FLUX.2 klein, **no prompt**: the owner's pick. The model continues what is in
-  the reference. No seam, no captioner (PB107).
-
-What it takes:
-
-- The CLI chooses the path, not the record: `ReframeOptions.Default` keeps `Via = Fill`,
-  because the bench builds its `default` and `edit` presets from it (`ReframeBench.Presets`)
-  and moving it would make the two the same run.
-- Without `--via`, `reframe` takes the edit path when the model it uses takes reference
-  images, and the fill path otherwise, saying which on stderr. A `--model` that takes no
-  reference falls back to fill with that note instead of the refusal `--via edit` gives.
-- `--via fill` and `--via edit` behave as today. The JSON answer gains `via`.
-- The docs recommend the empty prompt, and warn it can invent elements, so check each result.
-- With no `--model`, the model is PB114's default.
-- Tests: no `--via` with a reference-taking model goes edit; with a fill-only model goes
-  fill with the note; the bench presets are unchanged.
-
 ### §PB116 The engine beside a source build
 
 `revelei-cli` and the app look beside themselves for what the installer puts there: the

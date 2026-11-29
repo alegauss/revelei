@@ -301,11 +301,44 @@ public sealed class CliTests : IDisposable
         Assert.Equal("aaa-second", GenerationModels.StoredDefault(Models));
     }
 
+    [Fact]
+    public async Task AReframeWithoutViaTakesTheEditPathWhenTheModelTakesReferencesAndSaysWhich()
+    {
+        // PB115: FLUX.2 klein through the edit path with no prompt left no seam on Jogarei's key arts,
+        // so it is what a reframe does unless --via says otherwise.
+        string image = Solid("portrait.png", 64, 96);
+        InstallSecond("flux-2-klein-4b", quantisation: "stand-in"); // the catalog's inputs, no fit verdict
+
+        (int code, string stdout, string stderr) = await Run("reframe", "--image", image, "--aspect", "16:9", "--model", "flux-2-klein-4b", "--out", Path.Combine(root, "wide.png"), "--models", Models, "--engine", "fake", "--steps", "2", "--json");
+        (int fill, string fillOut, _) = await Run("reframe", "--image", image, "--aspect", "16:9", "--model", "flux-2-klein-4b", "--via", "fill", "--prompt", "a field", "--out", Path.Combine(root, "fill.png"), "--models", Models, "--engine", "fake", "--steps", "2", "--json");
+
+        Assert.Equal((0, 0), (code, fill));
+        Assert.Contains("reframing through the edit path", stderr, StringComparison.Ordinal);
+        using JsonDocument answer = JsonDocument.Parse(stdout), fillAnswer = JsonDocument.Parse(fillOut);
+        Assert.Equal("edit", answer.RootElement.GetProperty("via").GetString());
+        Assert.Equal("fill", fillAnswer.RootElement.GetProperty("via").GetString());
+    }
+
+    [Fact]
+    public async Task AReframeWithoutViaOnAModelThatTakesNoReferenceOutpaintsAndSaysSo()
+    {
+        // PB115: the fallback, where --via edit is refused for the same model.
+        string image = Solid("portrait.png", 64, 96);
+
+        (int code, string stdout, string stderr) = await Run("reframe", "--image", image, "--aspect", "16:9", "--prompt", "a painted field", "--out", Path.Combine(root, "wide.png"), "--models", Models, "--engine", "fake", "--steps", "2", "--json");
+
+        Assert.Equal(0, code);
+        Assert.Contains("reframing by outpainting (the fill path): stand-in-diffusion takes no reference image", stderr, StringComparison.Ordinal);
+        using JsonDocument answer = JsonDocument.Parse(stdout);
+        Assert.Equal("fill", answer.RootElement.GetProperty("via").GetString());
+    }
+
     // A second installed model sharing the stand-in's files, under another folder name.
-    private void InstallSecond(string name)
+    private void InstallSecond(string name, string? quantisation = null)
     {
         Directory.CreateDirectory(Path.Combine(Models, name));
-        File.Copy(Path.Combine(Models, StandIn, "installed.json"), Path.Combine(Models, name, "installed.json"));
+        string record = File.ReadAllText(Path.Combine(Models, StandIn, "installed.json"));
+        File.WriteAllText(Path.Combine(Models, name, "installed.json"), quantisation is null ? record : record.Replace("\"q4_k\"", $"\"{quantisation}\"", StringComparison.Ordinal));
     }
 
     private string Solid(string name, int width, int height)

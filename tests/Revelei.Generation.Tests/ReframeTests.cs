@@ -177,6 +177,14 @@ public sealed class ReframeTests
     }
 
     [Fact]
+    public void TheRecordsDefaultStaysOnTheFillPathSoTheBenchPresetsStayApart()
+    {
+        // PB115: the CLI picks the edit path itself; the bench's "default" and "edit" presets are
+        // both built from ReframeOptions.Default, so moving Via here would run the same thing twice.
+        Assert.Equal(ReframeVia.Fill, ReframeOptions.Default.Via);
+    }
+
+    [Fact]
     public void TheSeamScoreRanksAHardLineAboveATextureAndTheMembraneBelowTheFeather()
     {
         // PB113: the bench's own measure. Margins of the original's texture and tone score low; darker

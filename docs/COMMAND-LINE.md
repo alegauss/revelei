@@ -55,7 +55,7 @@ much of it is redrawn (0 keeps it, 1 redraws all, 0.75 by default), a `--mask` l
 to its white area, and `--reference` (once per image) gives a model with edit conditioning images
 to work from; a model that cannot take one is refused before anything loads. `reframe` widens
 `--image` to `--aspect` around it, at the image's own resolution, keeping every pixel of the
-original but a feathered seam; it is best with a fill model. A text-to-image model given no prompt
+original but a feathered seam. On the fill path, a text-to-image model given no prompt
 invents a scene around the image, such as a street of parked cars around a painted portrait, so
 `reframe` without `--prompt` is refused on one: describe the image in `--prompt` (its style,
 palette, setting and what lies at each edge being extended), or pass `--no-caption` to reframe
@@ -71,11 +71,18 @@ default) carries any difference in tone at the seam out into the margins and fad
 `feather` only cross-fades the band. `--harmonise <strength>` adds a second, light pass over the
 whole widened picture (0.2 to 0.35 is a good start), so the margins take the original's light,
 grain and sharpness; it takes about as long again as the first pass, and `--json` reports
-`"passes":2`. `--via edit` reframes through an edit model such as FLUX.2 klein instead of
-outpainting: the model gets the original as a reference image, to keep its style and subjects, and
-without `--prompt` is asked to extend it to the new frame in the same style; a model that cannot
-take a reference image is refused before anything loads. Outside the band, every pixel of the original comes back unchanged whatever these
+`"passes":2`. Outside the band, every pixel of the original comes back unchanged whatever these
 say.
+
+Without `--via`, `reframe` goes through the edit path when the model takes reference images (FLUX.2
+klein does) and outpaints otherwise, saying which on stderr; `--json` reports `"via":"edit"` or
+`"via":"fill"`. On the edit path the model gets the original as a reference image, to keep its style
+and subjects, and **no `--prompt` is the recommended use**: it is asked to extend the image to the
+new frame in the same style and continues what is there, with no seam. A written prompt tends to
+repeat what it names on both sides. The model can still invent elements the art does not have, such
+as figures or objects that are not in it, so check each result. `--via fill` outpaints with any
+model, and is where the seam options above apply; `--via edit` refuses a model that cannot take a
+reference image before anything loads.
 
 `generate` writes the image to `--out` (PNG, JPG or WebP by extension, with the prompt and seed in
 a PNG or JPEG) and prints its path, or with `--json` a line such as
