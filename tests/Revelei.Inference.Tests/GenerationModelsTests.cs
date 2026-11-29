@@ -68,6 +68,29 @@ public sealed class GenerationModelsTests : IDisposable
         Assert.Equal(("z-image-turbo", "q4_k"), (embedded!.Value.Model.Name, embedded.Value.Quantisation));
     }
 
+    [Fact]
+    public void TheDefaultIsWrittenDownSoALaterInstallCannotMoveItAndAnOperationItCannotDoPicksAnother()
+    {
+        // PB114: Create and revelei-cli both call this, so they open on the same model.
+        ModelManifest catalog = ModelManifest.Parse(File.ReadAllText(Path.Combine(Repository.Root, "tests", "fixtures", "catalog", "catalog.json")));
+        GenerationModel zImage = new("z-image-turbo", "Z-Image Turbo", "q4_k", "t", "te", "v", Fallback, new FitVerdict(Fit.RunsWell, "fits"));
+        GenerationModel other = new("aaa-other", "Other", "q4", "t", "te", "v", Fallback, null, ["init", "mask", "references"]);
+
+        GenerationModel? first = GenerationModels.Default([other, zImage], root, catalog);
+        GenerationModels.SetDefault(root, "aaa-other");
+        GenerationModel? named = GenerationModels.Default([other, zImage], root, catalog);
+        GenerationModels.SetDefault(root, "z-image-turbo");
+        GenerationModel? referencing = GenerationModels.Default([other, zImage], root, catalog, m => GenerationModels.Refusal(m, true, true, true) is null);
+
+        Assert.Equal("z-image-turbo", first!.Name); // runs well, and the catalog lists it
+        Assert.Equal("aaa-other", named!.Name);
+        Assert.Equal("aaa-other", referencing!.Name);
+        Assert.Equal("z-image-turbo", GenerationModels.StoredDefault(root)); // the operation's pick is not written down
+        Assert.Null(GenerationModels.Default([], root, catalog));
+    }
+
+    private static ModelDefaults Fallback => GenerationModels.Fallback;
+
     private void Install(string model, string quantisation, params (string Role, string Sha)[] files)
     {
         string folder = Path.Combine(root, model);

@@ -44,6 +44,7 @@ revelei-cli reframe --image <file> --aspect <W>:<H> --out <file.png> [--anchor c
                     [--via fill|edit] [and generate's options]
 revelei-cli models [--available] [--models <folder>] [--manifest <file>] [--json]
 revelei-cli models download <name> [--quantisation <q>] [--models <folder>] [--manifest <file>] [--json]
+revelei-cli models default [<name>] [--models <folder>] [--json]
 revelei-cli models token [--clear]
 ```
 
@@ -79,8 +80,16 @@ say.
 `generate` writes the image to `--out` (PNG, JPG or WebP by extension, with the prompt and seed in
 a PNG or JPEG) and prints its path, or with `--json` a line such as
 `{"file":"C:\\out\\fox.png","seed":42,"model":"z-image-turbo","width":1024,"height":1024,"seconds":14.2,"model_in_ram":false,"vae_tiling":false}`.
-Without `--model` it uses the first installed generation model; without `--seed`, a new one, which
-the answer gives. The size is in multiples of 16, 1024x1024 by default.
+Without `--model` it uses the default model and says so on the first line of stderr (`using
+z-image-turbo, the default; pass --model to choose`); without `--seed`, a new one, which the answer
+gives. The size is in multiples of 16, 1024x1024 by default.
+
+The default model is kept in the models folder, so installing another model never changes it.
+`models default <name>` sets it, `models default` prints it, and picking a model in the app's
+Create screen sets it too. Until one is set, the first use takes the installed model that runs best
+on this PC, in the catalog's order, and keeps it. When the default cannot do what was asked (an
+`edit` with `--reference`, a `reframe --via edit`), the best installed model that can is used for
+that run, and the default stays as it was.
 
 `--upscale 2|4` (on `generate`, `edit` and `reframe`) runs Real-ESRGAN, the upscaler the installer
 ships, on the result after the generation engine has exited and freed its video memory; for

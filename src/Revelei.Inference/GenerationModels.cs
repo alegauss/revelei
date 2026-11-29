@@ -112,6 +112,88 @@ public static class GenerationModels
         return fits.Length == 0 ? null : fits.FirstOrDefault(f => f.Verdict.Fit == Fit.RunsWell) is { Model: not null } well ? well : fits[0];
     }
 
+    /// <summary>PB114: the file in the models folder naming the default model, shared by the CLI and Create.</summary>
+    public const string DefaultFile = "default-model.txt";
+
+    /// <summary>PB114: the default model named in the models folder, or null when none is.</summary>
+    /// <param name="root">The models folder.</param>
+    /// <returns>The model's folder name, or null.</returns>
+    public static string? StoredDefault(string root)
+    {
+        try
+        {
+            string file = Path.Combine(root, DefaultFile);
+            return File.Exists(file) && File.ReadAllText(file).Trim() is { Length: > 0 } name ? name : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>PB114: names the default model, for `models default` and a pick in Create.</summary>
+    /// <param name="root">The models folder.</param>
+    /// <param name="name">The model's folder name.</param>
+    public static void SetDefault(string root, string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        Directory.CreateDirectory(root);
+        string file = Path.Combine(root, DefaultFile);
+        string temporary = file + ".tmp";
+        File.WriteAllText(temporary, name.Trim());
+        File.Move(temporary, file, overwrite: true);
+    }
+
+    /// <summary>
+    /// PB114: the model used when none is named. Folder order made the default move whenever a model
+    /// was installed, so a batch switched model mid-run. The named default wins; with none, or one no
+    /// longer installed, the catalog's order picks as <see cref="Recommend"/> does (the first that runs
+    /// well, else the first that runs) and that pick is written down, so a later install cannot move
+    /// it. When the default cannot do the operation (<paramref name="can"/>), the same order picks
+    /// among those that can, without writing it down.
+    /// </summary>
+    /// <param name="installed">The installed models.</param>
+    /// <param name="root">The models folder the default is kept in.</param>
+    /// <param name="catalog">The catalog, whose order ranks the models.</param>
+    /// <param name="can">Whether a model can do the operation; null for any.</param>
+    /// <returns>The model, or null when none is installed or none can.</returns>
+    public static GenerationModel? Default(IReadOnlyList<GenerationModel> installed, string root, ModelManifest catalog, Func<GenerationModel, bool>? can = null)
+    {
+        ArgumentNullException.ThrowIfNull(installed);
+        ArgumentNullException.ThrowIfNull(catalog);
+        if (installed.Count == 0)
+        {
+            return null;
+        }
+
+        can ??= _ => true;
+        GenerationModel? chosen = StoredDefault(root) is { } stored ? installed.FirstOrDefault(m => m.Name == stored) : null;
+        if (chosen is null)
+        {
+            chosen = Ranked(installed, catalog).First();
+            try
+            {
+                SetDefault(root, chosen.Name);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A read-only models folder still generates; the default is then re-derived each run.
+            }
+        }
+
+        return can(chosen) ? chosen : Ranked(installed.Where(can), catalog).FirstOrDefault();
+    }
+
+    // Recommend's order over what is installed: runs well, then runs at all, then does not fit; each in catalog order.
+    private static IEnumerable<GenerationModel> Ranked(IEnumerable<GenerationModel> models, ModelManifest catalog)
+    {
+        List<string> order = [.. catalog.Models.Select(m => m.Name)];
+        return models
+            .OrderBy(m => m.Verdict?.Fit switch { Fit.RunsWell => 0, Fit.DoesNotFit => 2, _ => 1 })
+            .ThenBy(m => order.IndexOf(m.Name) is >= 0 and var at ? at : int.MaxValue)
+            .ThenBy(m => m.Name, StringComparer.Ordinal);
+    }
+
     /// <summary>The installed generation models, by name.</summary>
     /// <param name="root">The folder downloads go to.</param>
     /// <param name="catalog">The catalog.</param>

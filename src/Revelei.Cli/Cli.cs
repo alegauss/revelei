@@ -44,6 +44,7 @@ internal static class Cli
                               [and generate's options]
           revelei-cli models [--available] [--models <folder>] [--manifest <file>] [--json]
           revelei-cli models download <name> [--quantisation <q>] [--models <folder>] [--manifest <file>] [--json]
+          revelei-cli models default [<name>] [--models <folder>] [--json]   (the model used without --model)
           revelei-cli models token [--clear]      (reads a Hugging Face read token from stdin)
         """;
 
@@ -95,6 +96,23 @@ internal static class Cli
             flags = flags[2..];
         }
 
+        // PB114: models default [<name>] reads or sets the model used when --model is left out.
+        string? setDefault = null;
+        bool readDefault = false;
+        if (args[0] == "models" && flags is ["default", ..])
+        {
+            if (flags is ["default", { } chosen, ..] && !chosen.StartsWith("--", StringComparison.Ordinal))
+            {
+                setDefault = chosen;
+                flags = flags[2..];
+            }
+            else
+            {
+                readDefault = true;
+                flags = flags[1..];
+            }
+        }
+
         if (!Options.TryParse(flags, out Options? options, out string? error))
         {
             return await RefuseAsync(stderr, $"{error}\n{Usage}").ConfigureAwait(false);
@@ -102,7 +120,8 @@ internal static class Cli
 
         return args[0] switch
         {
-            "models" when download is not null => await DownloadAsync(download, options!, stdout, stderr, cancellation).ConfigureAwait(false),
+            "models" when setDefault is not null || readDefault => await DefaultAsync(setDefault, options!, stdout, stderr).ConfigureAwait(false),
+            "models" when download is not null =>await DownloadAsync(download, options!, stdout, stderr, cancellation).ConfigureAwait(false),
             "models" when options!.Available => await AvailableAsync(options, stdout, stderr).ConfigureAwait(false),
             "models" => await ModelsAsync(options!, stdout).ConfigureAwait(false),
             "generate" or "edit" or "reframe" => await MakeAsync(args[0], options!, stdout, stderr, cancellation).ConfigureAwait(false),
@@ -129,7 +148,31 @@ internal static class Cli
         return Ok;
     }
 
-    private static bool IsPackaged => Packaged.Value ?? PackageIdentity.IsPackaged;
+    // PB114: models default prints the model generate, edit and reframe use without --model; with a
+    // name, it makes that installed model the default, shared with the app's Create screen.
+    private static async Task<int> DefaultAsync(string? name, Options options, TextWriter stdout, TextWriter stderr)
+    {
+        IReadOnlyList<GenerationModel> installed = GenerationModels.Installed(options.ModelsFolder, ModelDownloads.Embedded, MachineProfile.Measure(options.ModelsFolder));
+        if (name is not null)
+        {
+            if (installed.All(m => m.Name != name))
+            {
+                return await RefuseAsync(stderr, $"{name} is not an installed generation model in {options.ModelsFolder}; revelei-cli models lists them.").ConfigureAwait(false);
+            }
+
+            GenerationModels.SetDefault(options.ModelsFolder, name);
+        }
+
+        if (GenerationModels.Default(installed, options.ModelsFolder, ModelDownloads.Embedded) is not { } chosen)
+        {
+            return await RefuseAsync(stderr, $"No generation model is installed in {options.ModelsFolder}. revelei-cli models --available lists them, and models download <name> fetches one.").ConfigureAwait(false);
+        }
+
+        await stdout.WriteLineAsync(options.Json ? JsonSerializer.Serialize(new { Model = chosen.Name }, Json) : chosen.Name).ConfigureAwait(false);
+        return Ok;
+    }
+
+    private static bool IsPackaged =>Packaged.Value ?? PackageIdentity.IsPackaged;
 
     // PB105: --manifest's catalog or the embedded one, as listed; what this build offers of it is
     // ForBuild's (PB92). Null, with the reason written, when --manifest does not read.
@@ -348,7 +391,21 @@ internal static class Cli
 
         MachineProfile machine = MachineProfile.Measure(options.ModelsFolder);
         IReadOnlyList<GenerationModel> installed = GenerationModels.Installed(options.ModelsFolder, ModelDownloads.Embedded, machine);
-        GenerationModel? model = options.Model is { } name ? installed.FirstOrDefault(m => m.Name == name) : installed.Count > 0 ? installed[0] : null;
+        bool edits = verb == "edit", reframes = verb == "reframe";
+        // PB110: through an edit model the prompt is built when none is given, so only outpainting is refused blind.
+        bool viaEdit = reframes && options.Seam.Via == ReframeVia.Edit;
+        bool init = edits || reframes, mask = (edits && options.Mask is not null) || reframes, references = (edits && options.References.Count > 0) || viaEdit;
+
+        // PB114: with no --model, the default kept in the models folder, said on the first line.
+        GenerationModel? model = options.Model is { } name
+            ? installed.FirstOrDefault(m => m.Name == name)
+            : GenerationModels.Default(installed, options.ModelsFolder, ModelDownloads.Embedded, m => GenerationModels.Refusal(m, init, mask, references) is null)
+                ?? GenerationModels.Default(installed, options.ModelsFolder, ModelDownloads.Embedded);
+        if (options.Model is null && model is not null)
+        {
+            await stderr.WriteLineAsync($"using {model.Name}, the default; pass --model to choose").ConfigureAwait(false);
+        }
+
         if (model is null)
         {
             return await RefuseAsync(stderr, options.Model is { } missing
@@ -361,15 +418,12 @@ internal static class Cli
             return await RefuseAsync(stderr, $"{model.Title} does not fit this PC: {refused.Reason}").ConfigureAwait(false);
         }
 
-        bool edits = verb == "edit", reframes = verb == "reframe";
-        // PB110: through an edit model the prompt is built when none is given, so only outpainting is refused blind.
-        bool viaEdit = reframes && options.Seam.Via == ReframeVia.Edit;
         if (reframes && !viaEdit && GenerationModels.ReframeRefusal(model, options.Prompt, options.NoCaption) is { } blind)
         {
             return await RefuseAsync(stderr, blind).ConfigureAwait(false);
         }
 
-        if (GenerationModels.Refusal(model, init: edits || reframes, mask: (edits && options.Mask is not null) || reframes, references: (edits && options.References.Count > 0) || viaEdit) is { } cannot)
+        if (GenerationModels.Refusal(model, init, mask, references) is { } cannot)
         {
             return await RefuseAsync(stderr, cannot).ConfigureAwait(false);
         }

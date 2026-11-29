@@ -91,6 +91,9 @@ public partial class MainWindow
 
     private (string Model, string Quantisation)? recommended;
 
+    // PB114: set while FillCreate selects the default, so only a person's pick writes it.
+    private bool fillingCreate;
+
     private void OnCreateClick(object sender, RoutedEventArgs e)
     {
         bool opening = CreatePanel.Visibility != Visibility.Visible;
@@ -127,8 +130,19 @@ public partial class MainWindow
         machine ??= MachineProfile.Measure(Options.ModelsFolder);
         string? chosen = (CreateModel.SelectedItem as CreateModelChoice)?.Model.Name;
         List<CreateModelChoice> models = [.. GenerationModels.Installed(Options.ModelsFolder, Manifest, machine).Select(m => new CreateModelChoice(m))];
-        CreateModel.ItemsSource = models;
-        CreateModel.SelectedItem = models.FirstOrDefault(m => m.Model.Name == chosen) ?? models.FirstOrDefault();
+        // PB114: the default the CLI uses too, never the first folder, so an install does not move it.
+        string? fallback = GenerationModels.Default([.. models.Select(m => m.Model)], Options.ModelsFolder, Manifest)?.Name;
+        fillingCreate = true;
+        try
+        {
+            CreateModel.ItemsSource = models;
+            CreateModel.SelectedItem = models.FirstOrDefault(m => m.Model.Name == chosen) ?? models.FirstOrDefault(m => m.Model.Name == fallback) ?? models.FirstOrDefault();
+        }
+        finally
+        {
+            fillingCreate = false;
+        }
+
         CreateNoModel.Visibility = models.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         OfferRecommended(models.Count == 0);
 
@@ -321,10 +335,28 @@ public partial class MainWindow
         ApplyCreateSettings(made);
     }
 
+    // PB114: a model picked in Create becomes the default revelei-cli uses without --model.
+    private void RememberDefaultModel(string name)
+    {
+        try
+        {
+            GenerationModels.SetDefault(Options.ModelsFolder, name);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A models folder that cannot be written keeps the old default; the pick still applies here.
+        }
+    }
+
     private void OnCreateModelChanged(object sender, SelectionChangedEventArgs e)
     {
         if (CreateModel.SelectedItem is CreateModelChoice choice)
         {
+            if (!fillingCreate)
+            {
+                RememberDefaultModel(choice.Model.Name);
+            }
+
             ResetCreateSettings(choice.Model);
             CreateFit.Text = choice.Model.Verdict is { } verdict ? verdict.Reason : string.Empty;
 

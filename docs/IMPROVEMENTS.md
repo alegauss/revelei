@@ -334,32 +334,6 @@ What it takes:
 The seam score is the bench's own measure; nothing here calls or stores Ideogram. The
 side-by-side with Ideogram's outputs stays in Jogarei, which owns those files.
 
-### §PB114 A default model that stays put
-
-Without `--model`, `generate`, `edit` and `reframe` use the first installed generation
-model (`installed[0]` in `Cli.cs`), and "first" is the ordinal order of the folders in
-the models folder (`GenerationModels.Installed`). The app's Create screen picks the same
-way (`FillCreate` selects `models.FirstOrDefault()`) and forgets the choice between
-sessions. Installing a model therefore changes what every script that left `--model` out
-runs, and what Create opens on, with nothing said.
-
-Jogarei hit it on 2026-11-27: a batch of Z-Image Turbo jobs was running while
-`revelei-cli models download flux-2-klein-4b` finished, and from the second job on every
-result came from FLUX.2 klein. Only the JSON answer's `model` field showed it.
-
-What it takes, at one seam in `GenerationModels` that the CLI and the app both call:
-
-- A default the person sets once wins: `revelei-cli models default <name>`, stored in the
-  setting Create writes when a model is picked there.
-- With none set, the default is `GenerationModels.Recommend`'s pick among the installed
-  models that can do the operation (a reference-taking model for `reframe --via edit`),
-  never folder order.
-- When the default is used, stderr names it on the first line ("using z-image-turbo, the
-  default; pass --model to choose").
-- `--model` behaves exactly as today.
-- Tests: installing a second model leaves the default unchanged; the CLI and Create pick
-  the same default from the same folder.
-
 ### §PB115 Reframe defaults to the edit path
 
 On 2026-11-27 Jogarei ran two key arts through every reframe path, Vulkan, RTX 4060,

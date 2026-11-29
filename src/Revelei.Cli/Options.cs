@@ -60,7 +60,7 @@ internal sealed record Options
     /// <summary>The file to write; its extension picks PNG, JPEG or WebP.</summary>
     public string? Out { get; private init; }
 
-    /// <summary>The model's folder name, or null for the first installed.</summary>
+    /// <summary>The model's folder name, or null for the default (PB114, <see cref="Revelei.Inference.GenerationModels.Default"/>).</summary>
     public string? Model { get; private init; }
 
     /// <summary>The seed, or null for a new one.</summary>

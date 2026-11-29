@@ -156,7 +156,7 @@ public sealed class CliTests : IDisposable
         (int code, _, string stderr) = await Run("generate", "--prompt", "A red fox", "--out", Path.Combine(root, "x.png"), "--upscale", "4", "--models", Models, "--engine", "fake");
 
         Assert.Equal(2, code);
-        Assert.StartsWith("--upscale 4 needs realesrgan-x4plus", stderr, StringComparison.Ordinal);
+        Assert.Contains("\n--upscale 4 needs realesrgan-x4plus", stderr, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -248,7 +248,7 @@ public sealed class CliTests : IDisposable
         (int blind, _, _) = await Run("reframe", "--image", image, "--aspect", "16:9", "--no-caption", "--out", Path.Combine(root, "y.png"), "--models", Models, "--engine", "fake", "--steps", "2");
 
         Assert.Equal((2, 0), (refused, blind));
-        Assert.StartsWith("Reframe with no --prompt on stand-in-diffusion, a text-to-image model, invents a scene", why, StringComparison.Ordinal);
+        Assert.Contains("\nReframe with no --prompt on stand-in-diffusion, a text-to-image model, invents a scene", why, StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(root, "x.png")));
     }
 
@@ -260,6 +260,52 @@ public sealed class CliTests : IDisposable
         Assert.Equal(0, code);
         using JsonDocument answer = JsonDocument.Parse(stdout);
         Assert.Equal(StandIn, Assert.Single(answer.RootElement.EnumerateArray()).GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task InstallingASecondModelLeavesTheDefaultWhereItWas()
+    {
+        // PB114: the default was the first folder by name, so a model downloaded mid-batch took over
+        // every later job; the first job's default is now kept, and said on the first line.
+        (int first, string firstOut, string firstErr) = await Run("generate", "--prompt", "A red fox", "--out", Path.Combine(root, "1.png"), "--models", Models, "--engine", "fake", "--steps", "2", "--json");
+        InstallSecond("aaa-second"); // before stand-in-diffusion in folder order
+        (int second, string secondOut, _) = await Run("generate", "--prompt", "A red fox", "--out", Path.Combine(root, "2.png"), "--models", Models, "--engine", "fake", "--steps", "2", "--json");
+
+        Assert.Equal((0, 0), (first, second));
+        Assert.StartsWith($"using {StandIn}, the default; pass --model to choose", firstErr, StringComparison.Ordinal);
+        using JsonDocument before = JsonDocument.Parse(firstOut), after = JsonDocument.Parse(secondOut);
+        Assert.Equal(StandIn, before.RootElement.GetProperty("model").GetString());
+        Assert.Equal(StandIn, after.RootElement.GetProperty("model").GetString());
+    }
+
+    [Fact]
+    public async Task ModelsDefaultSetsTheModelUsedWithoutModelAndRefusesOneNotInstalled()
+    {
+        // PB114: the default a person chooses once, the same file Create writes when a model is picked.
+        InstallSecond("aaa-second");
+
+        (int set, string named, _) = await Run("models", "default", "aaa-second", "--models", Models);
+        (int read, string shown, _) = await Run("models", "default", "--models", Models, "--json");
+        (int refused, _, string why) = await Run("models", "default", "qwen-image", "--models", Models);
+        (int made, string madeOut, _) = await Run("generate", "--prompt", "A red fox", "--out", Path.Combine(root, "x.png"), "--models", Models, "--engine", "fake", "--steps", "2", "--json");
+        (int chosen, string chosenOut, string quiet) = await Run("generate", "--prompt", "A red fox", "--out", Path.Combine(root, "y.png"), "--model", StandIn, "--models", Models, "--engine", "fake", "--steps", "2", "--json");
+
+        Assert.Equal((0, 0, 2, 0, 0), (set, read, refused, made, chosen));
+        Assert.Equal("aaa-second", named);
+        using JsonDocument answer = JsonDocument.Parse(shown), madeAnswer = JsonDocument.Parse(madeOut), chosenAnswer = JsonDocument.Parse(chosenOut);
+        Assert.Equal("aaa-second", answer.RootElement.GetProperty("model").GetString());
+        Assert.StartsWith("qwen-image is not an installed generation model", why, StringComparison.Ordinal);
+        Assert.Equal("aaa-second", madeAnswer.RootElement.GetProperty("model").GetString());
+        Assert.Equal(StandIn, chosenAnswer.RootElement.GetProperty("model").GetString());
+        Assert.DoesNotContain("the default", quiet, StringComparison.Ordinal);
+        Assert.Equal("aaa-second", GenerationModels.StoredDefault(Models));
+    }
+
+    // A second installed model sharing the stand-in's files, under another folder name.
+    private void InstallSecond(string name)
+    {
+        Directory.CreateDirectory(Path.Combine(Models, name));
+        File.Copy(Path.Combine(Models, StandIn, "installed.json"), Path.Combine(Models, name, "installed.json"));
     }
 
     private string Solid(string name, int width, int height)
