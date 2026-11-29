@@ -24,11 +24,11 @@
 
 ## Block K — Reframe that matches Ideogram
 
-- 📋 **PB114** (deps: —) (from: jogarei) **Installing a model changes the model every call without --model runs, with nothing said** — The default is the first folder in alphabetical order, so a download mid-batch moved six Jogarei jobs to another model. → §PB114
-- 📋 **PB115** (deps: PB110 ✅) (from: jogarei) **Reframe defaults to the fill path, which still leaves a blurred band where the original ends** — FLUX.2 klein through edit with no prompt measured best on both Jogarei key arts, with no seam and no prompt to write. → §PB115
-- 📋 **PB116** (deps: —) (from: jogarei) **A source build of revelei-cli has no engine beside it, so every call must pass --engine** — No release ships the CLI yet, so a script uses a source build and unpacks the pinned engine by hand. → §PB116
-- 📋 **PB117** (deps: PB111 ✅) (from: jogarei) **With --models set, the upscaler is not found and a 2560x1440 image is drawn straight from the model** — --models replaces the bundled folder too, so the Real-ESRGAN pass PB111 relies on silently drops out. → §PB117
-- 📋 **PB118** (deps: PB116, PB86 ⏸) (from: jogarei) **No published release carries revelei-cli, so a script runs a source build found through a hand-set path** — Jogarei TV now draws every thumbnail with the CLI, and the newest installer is PhotoBoost 0.3.0, older than the CLI. → §PB118
+- 📋 **PB114** (deps: —) (from: jogarei) **Installing a model changes the model every call without --model runs, with nothing said** — The default is the first folder in name order, in the CLI and in Create, so a download mid-batch moved six Jogarei jobs to another model. → §PB114
+- 📋 **PB115** (deps: PB110 ✅, PB114) (from: jogarei) **Reframe defaults to the fill path, which still leaves a blurred band where the original ends** — FLUX.2 klein through edit with no prompt measured best on both Jogarei key arts, with no seam and no prompt to write. → §PB115
+- 📋 **PB116** (deps: —) (from: jogarei) **A source build of revelei-cli has no engine and no bundled models beside it, so every call must pass --engine** — No release ships the CLI yet, and a source build has neither the engine nor the bundled models, so a script unpacks them by hand. → §PB116
+- 📋 **PB117** (deps: PB116) (from: jogarei) **When Real-ESRGAN is missing, a large size is drawn straight from the model and the warning names no way to fetch it** — Jogarei's 2560x1440 backgrounds lost the PB111 upscale pass; the warning said only "not installed", and models --available hides the fix. → §PB117
+- 📋 **PB118** (deps: —) (from: jogarei) **An installed revelei-cli is not on PATH, so a script finds it through a path set by hand** — Jogarei TV draws every thumbnail with the CLI, and the installer and MSIX carry it but put nothing on PATH, while PB86 publishes the release. → §PB118
 
 ## Done when — PB90
 
