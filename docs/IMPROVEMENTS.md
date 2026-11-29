@@ -333,3 +333,121 @@ What it takes:
 
 The seam score is the bench's own measure; nothing here calls or stores Ideogram. The
 side-by-side with Ideogram's outputs stays in Jogarei, which owns those files.
+
+### §PB114 A default model that stays put
+
+Without `--model`, `generate`, `edit` and `reframe` use the first installed generation
+model, and "first" is the alphabetical order of the folders in the models folder
+(`GenerationModels.Installed` enumerates them with `Order(StringComparer.Ordinal)`).
+Installing a model therefore changes what every script that left `--model` out runs,
+with nothing said.
+
+Jogarei hit it on 2026-11-27: a batch of Z-Image Turbo jobs was running while
+`revelei-cli models download flux-2-klein-4b` finished, and from the second job on,
+every result came back from FLUX.2 klein. Only the JSON answer's `model` field showed
+it; six results had to be renamed and the Z-Image ones run again with `--model`.
+
+What it takes:
+
+- A default that does not move when a model is added: the catalog's recommended model for
+  the operation (text-to-image for `generate`, the edit model for `reframe --via edit`), or a
+  default the person sets once (`revelei-cli models default <name>`, shared with the app's
+  Create screen).
+- When the default is used, stderr names it on the first line ("using z-image-turbo, the
+  default; pass --model to choose").
+- A test: installing a second model leaves the default unchanged.
+
+### §PB115 Reframe defaults to the edit path
+
+On 2026-11-27 Jogarei ran two key arts (Super Mombo Quest, Master Lemon) through every
+reframe path, Vulkan, RTX 4060, fixed seeds:
+
+- Fill path, Z-Image or FLUX.2 klein, new seam (PB108), with or without harmonising (PB109):
+  a blurred band still marks the original's edge on Super Mombo, and Z-Image's second pass
+  smeared Master Lemon's tree. 22 to 274 s.
+- Edit path (PB110), FLUX.2 klein, written prompt: no seam, but the margins repeat what the
+  prompt names on both sides. About 95 s.
+- Edit path, FLUX.2 klein, **no prompt**: the owner's pick. The model continues what is in the
+  reference (Master Lemon's peak and petals, a tree reaching into Super Mombo). No seam.
+
+So the default should be `--via edit` with FLUX.2 klein and no prompt, which needs no
+captioner (PB107). What it takes:
+
+- `reframe` picks the edit path when an edit model is installed and the fill path otherwise,
+  saying which on stderr; `--via fill` keeps the old one.
+- On the edit path, an empty prompt is the recommended use, not a fallback, and the docs say
+  so.
+- The edit path with no prompt invents elements the art does not have (two people on a
+  branch, fruit that is not in the game); the docs say to check each result. PB113's desk run
+  confirms or overrides this choice.
+
+### §PB116 The engine beside a source build
+
+`revelei-cli` looks for the generation engine in an `engine` folder beside itself
+(`Options.BundledEngine`), which the installer fills (`build/stage-engine.ps1`). A
+source build never gets one: `dotnet build` leaves
+`src/Revelei.Cli/bin/<config>/.../win-x64/` with no `engine` folder, and every
+generation is refused with "No generation engine: there is no stable-diffusion.dll in
+...". The only installer in `artifacts` is PhotoBoost 0.3.0, built before the CLI
+existed (PB86 covers the release under the new name).
+
+So a script that uses Revelei today, such as Jogarei's `tv-thumbnail.mjs`, points at a
+source build and must unpack `.cache/engine/sd-master-77b72a2-bin-win-vulkan-x64.zip`
+somewhere by hand and pass `--engine <folder>` on every call. Jogarei did exactly that
+on 2026-11-27.
+
+What it takes:
+
+- The CLI project (and the app's) stages the pinned engine beside its output on build, from
+  `.cache/engine`, downloading and verifying the archive the way `stage-engine.ps1` does when
+  it is not there yet.
+- A test: a fresh Release build of the CLI generates with the `fake` engine absent and the
+  real one found beside it.
+- Until a Revelei release ships the CLI, the README says how a script uses a source build.
+
+### §PB117 Upscaler found whatever --models says
+
+`--models <folder>` replaces both places Revelei looks for models: the `models` folder
+beside the executable and `%LOCALAPPDATA%\Revelei\models`. That is right for the
+generation models, but it also hides Real-ESRGAN, which the installer puts beside the
+app and which `--upscale` and the automatic upscale for large sizes (PB111) need.
+
+Jogarei kept its generation models in another folder and passed `--models` on
+2026-11-27. `generate --size 2560x1440` then said "realesrgan-x2plus is not installed,
+so 2560x1440 is generated directly, beyond the size the model was trained for" and drew
+three backgrounds at 2560x1440 straight from the model, the case PB111 exists to avoid;
+FLUX.2 klein did it in 170 s each. The upscaler had to be copied into the generation
+folder by hand.
+
+What it takes:
+
+- The upscaler is looked up in the bundled folder even when `--models` names another, or
+  `--models` gains a sibling flag for photo models; either way `--upscale` finds what the
+  installer shipped.
+- When the upscaler is missing and the size calls for it, the refusal (or the warning) names
+  the command that fetches it, `revelei-cli models download realesrgan-x2plus`, and that
+  command works for the photo models too.
+
+### §PB118 A release that ships revelei-cli
+
+Block K made `revelei-cli` good enough to replace Ideogram in Jogarei TV's thumbnails,
+and Jogarei now calls it on every thumbnail. But no published release carries it: the
+newest installer in `artifacts` is PhotoBoost 0.3.0 (2026-10-23), built before the CLI,
+Create and block K existed, and the GitHub releases still say PhotoBoost (PB86, set
+aside until the owner publishes). So the only way to run the CLI is a source build, with
+the engine unpacked by hand (PB116), and a script finds it through a path the owner
+typed into an environment variable.
+
+What it takes:
+
+- A version bump and `build\update-release.cmd <version>`: tests, the installer with the
+  engine staged and `revelei-cli.exe` beside `Revelei.exe`, and the MSIX where it applies
+  (the Store package may not download code, so `models download engine-cuda12` stays refused
+  there).
+- The installer offers to put the install folder on the user's PATH, so `revelei-cli` runs
+  from any shell, and the uninstaller takes it off.
+- The release notes name what changed since 0.3.0 for a person and for a script: Create,
+  reframe through an edit model, `models download`, `--upscale`, the memory fallback.
+- The release published on GitHub under the Revelei name, which is PB86's own step; this task
+  ships when a fresh machine can install it and run
+  `revelei-cli models download flux-2-klein-4b` and a reframe with no other setup.
