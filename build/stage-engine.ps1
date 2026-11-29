@@ -39,8 +39,10 @@ function Test-Engine([string]$path) {
 
 if (-not (Test-Engine $zip)) {
     Write-Host "Downloading $asset ($([math]::Round($bytes / 1MB)) MB)"
-    Invoke-WebRequest -UseBasicParsing -Uri "$base/$asset" -OutFile "$zip.partial"
-    Move-Item -Force "$zip.partial" $zip
+    # PB116: a partial of its own, since the app's and the CLI's builds may stage at once.
+    $partial = "$zip.$PID.partial"
+    Invoke-WebRequest -UseBasicParsing -Uri "$base/$asset" -OutFile $partial
+    Move-Item -Force $partial $zip
     if (-not (Test-Engine $zip)) {
         Remove-Item -Force $zip
         throw "$asset differs from the size and SHA-256 its release published; nothing was staged"
@@ -49,7 +51,7 @@ if (-not (Test-Engine $zip)) {
 
 if (Test-Path $Out) { Remove-Item -Recurse -Force $Out }
 New-Item -ItemType Directory -Force $Out | Out-Null
-$unpacked = Join-Path $Cache 'unpacked'
+$unpacked = Join-Path $Cache "unpacked-$PID"
 if (Test-Path $unpacked) { Remove-Item -Recurse -Force $unpacked }
 Expand-Archive -Path $zip -DestinationPath $unpacked
 $dlls = Get-ChildItem $unpacked -Recurse -File -Filter *.dll

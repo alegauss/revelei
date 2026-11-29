@@ -61,6 +61,28 @@ public sealed partial class InstallerTests
     }
 
     [Fact]
+    public void ASourceBuildOfTheAppAndTheCliStagesWhatTheInstallerPutsBesideThem()
+    {
+        // PB116: a dotnet build left the CLI with no engine and no Real-ESRGAN, so a script unpacked
+        // the engine by hand. Both projects import the same target, which reuses the installer's own
+        // staging scripts, so the pinned release and the bundled set stay one list each.
+        foreach (string project in (string[])[Path.Combine("Revelei.Cli", "Revelei.Cli.csproj"), Path.Combine("Revelei.App", "Revelei.App.csproj")])
+        {
+            Assert.Contains(
+                @"..\..\build\StageBeside.targets",
+                XDocument.Load(Path.Combine(Repository.Root, "src", project)).Descendants("Import").Select(i => i.Attribute("Project")?.Value));
+        }
+
+        string targets = File.ReadAllText(Path.Combine(Repository.Root, "build", "StageBeside.targets"));
+        string beside = File.ReadAllText(Path.Combine(Repository.Root, "build", "stage-beside.ps1"));
+        Assert.Contains("AfterTargets=\"Build\"", targets, StringComparison.Ordinal);
+        Assert.Contains("IgnoreExitCode=\"true\"", targets, StringComparison.Ordinal); // never fails a build
+        Assert.Contains("'stage-engine.ps1'", beside, StringComparison.Ordinal);
+        Assert.Contains("'stage-models.ps1') -List", beside, StringComparison.Ordinal);
+        Assert.DoesNotContain("sha256 =", beside, StringComparison.Ordinal); // no second pin
+    }
+
+    [Fact]
     public void ThePublishStagesTheEngineThatBothPackagesCarry()
     {
         // PB83: the installer and the MSIX are both made from artifacts\publish, so staging there is enough.

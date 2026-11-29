@@ -63,6 +63,14 @@ arguments, it starts the app with them instead, for example
 [docs/COMMAND-LINE.md](docs/COMMAND-LINE.md). Call it as `.\run.cmd`: a bare `run.cmd` can find
 another one on the PATH first.
 
+A build also puts beside `Revelei.exe` and `revelei-cli.exe` what the installer puts there: the
+generation engine (downloaded once into `.cache\engine` and checked against its SHA-256) and the
+bundled photo models, copied from `.cache\models` when the export script has filled it. So until a
+release ships `revelei-cli`, a script can call
+`src\Revelei.Cli\bin\Release\net10.0-windows10.0.19041.0\win-x64\revelei-cli.exe` after
+`dotnet build -c Release` with no `--engine`. The build says what it staged, and what it could not;
+`/p:ReveleiStageBeside=false` skips it.
+
 ### Where the models live
 
 The app looks for each model in this order:

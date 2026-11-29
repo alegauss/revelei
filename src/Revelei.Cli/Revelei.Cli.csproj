@@ -25,4 +25,7 @@
     <InternalsVisibleTo Include="Revelei.Cli.Tests" />
   </ItemGroup>
 
+  <!-- PB116: the engine and bundled models beside a source build, so it runs with no engine flag. -->
+  <Import Project="..\..\build\StageBeside.targets" />
+
 </Project>

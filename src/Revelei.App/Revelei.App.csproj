@@ -35,4 +35,7 @@
     <ProjectReference Include="..\Revelei.Generation.Host\Revelei.Generation.Host.csproj" />
   </ItemGroup>
 
+  <!-- PB116: the engine and bundled models beside a source build, as the installer puts them. -->
+  <Import Project="..\..\build\StageBeside.targets" />
+
 </Project>

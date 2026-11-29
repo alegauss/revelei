@@ -13,8 +13,10 @@
 #   powershell -NoProfile -File build\stage-models.ps1 -Out artifacts\publish\models
 
 param(
-    [Parameter(Mandatory = $true)][string]$Out,
-    [string]$Models = ''
+    [string]$Out = '',
+    [string]$Models = '',
+    # PB116: print the staged models' names, one per line, and stage nothing (stage-beside.ps1 reads it).
+    [switch]$List
 )
 
 $ErrorActionPreference = 'Stop'
@@ -29,6 +31,9 @@ $required = @(
 
 # Models staged as FP32 although they have an FP16. GFPGAN was one (PB54) until PB58 left it out.
 $fp32Only = @()
+
+if ($List) { $required; return }
+if (-not $Out) { throw '-Out is required' }
 
 if (Test-Path $Out) { Remove-Item -Recurse -Force $Out }
 New-Item -ItemType Directory -Force $Out | Out-Null

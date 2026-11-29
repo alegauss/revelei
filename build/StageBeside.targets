@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- PB116: the engine and the bundled models beside a source build, as the installer puts them
+       beside an installed one (build\stage-beside.ps1). It never fails the build; pass
+       /p:ReveleiStageBeside=false to skip it. -->
+  <Target Name="ReveleiStageBeside" AfterTargets="Build" Condition="'$(ReveleiStageBeside)' != 'false' and '$(OS)' == 'Windows_NT'">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)stage-beside.ps1&quot; -Out &quot;$(OutDir.TrimEnd('\'))&quot;"
+          IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="high" StandardErrorImportance="high" />
+  </Target>
+
+</Project>

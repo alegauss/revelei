@@ -334,33 +334,6 @@ What it takes:
 The seam score is the bench's own measure; nothing here calls or stores Ideogram. The
 side-by-side with Ideogram's outputs stays in Jogarei, which owns those files.
 
-### §PB116 The engine beside a source build
-
-`revelei-cli` and the app look beside themselves for what the installer puts there: the
-generation engine in `engine` (`Options.BundledEngine`) and the bundled photo models in
-`models` (`Options.BundledModels`), Real-ESRGAN among them. Only `build/publish.cmd`
-fills those, through `stage-engine.ps1` and `stage-models.ps1`. A `dotnet build` leaves
-`src/Revelei.Cli/bin/<config>/.../win-x64/` with neither, so every generation is refused
-with "No generation engine: there is no stable-diffusion.dll in ...", and a large size
-loses its Real-ESRGAN pass (PB117 is how that was met).
-
-A script that uses Revelei today, such as Jogarei's `tv-thumbnail.mjs`, points at a
-source build, unpacks `.cache/engine/sd-master-77b72a2-bin-win-vulkan-x64.zip` by hand
-and passes `--engine <folder>` on every call. Jogarei did exactly that on 2026-11-27.
-
-What it takes:
-
-- The CLI and app projects stage the pinned engine beside their output on build, from
-  `.cache/engine`, downloading and verifying the archive the way `stage-engine.ps1` does
-  when it is not there yet (once; the cache keeps it).
-- They also copy the bundled model set from `.cache/models` when it is present. When it is
-  not, the build prints one warning naming `revelei-cli models download <name>`, and does not
-  download the models on every build.
-- Staging is incremental: an unchanged engine or model is not copied again.
-- A test: a fresh Release build of the CLI generates with the real engine found beside it
-  and no `--engine`.
-- Until a Revelei release ships the CLI, the README says how a script uses a source build.
-
 ### §PB117 Upscaler misses that name the way out
 
 Jogarei passed `--models` on 2026-11-27 and `generate --size 2560x1440` said
