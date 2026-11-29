@@ -191,9 +191,12 @@ internal static class Cli
 
     private static bool HasNvidia() => (Adapters.Value ?? GpuAdapters.Enumerate()).Any(a => a.VendorId == Nvidia);
 
-    // What a script can download for generation: the diffusion models, and an engine only where it can run.
+    // What a script can download for generation: the diffusion models, the upscalers --upscale and a
+    // large --size use (PB117), and an engine only where it can run.
     private static IEnumerable<ManifestModel> Offered(ModelManifest catalog) =>
-        catalog.Models.Where(m => m.Kind == ModelKind.Diffusion || (m.Kind == ModelKind.Engine && HasNvidia()));
+        catalog.Models.Where(m => m.Kind == ModelKind.Diffusion || Upscalers.Contains(m.Name) || (m.Kind == ModelKind.Engine && HasNvidia()));
+
+    private static readonly string[] Upscalers = [Upscale.ModelFor(2), Upscale.ModelFor(4)];
 
     // PB105: models --available, every quantisation with its size and how it would run here.
     private static async Task<int> AvailableAsync(Options options, TextWriter stdout, TextWriter stderr)
@@ -206,7 +209,8 @@ internal static class Cli
         ModelManifest catalog = listed.ForBuild(IsPackaged);
         MachineProfile machine = MachineProfile.Measure(options.ModelsFolder);
         HashSet<string> offered = [.. Offered(catalog).Select(m => m.Name)];
-        ModelCard[] cards = [.. ModelCards.Build(catalog, options.ModelsFolder, null, machine).Where(c => offered.Contains(c.Name))];
+        // PB117: an upscaler beside the CLI, where the installer puts it, reads as installed.
+        ModelCard[] cards = [.. ModelCards.Build(catalog, options.ModelsFolder, Options.BundledModels, machine).Where(c => offered.Contains(c.Name))];
         if (options.Json)
         {
             await stdout.WriteLineAsync(JsonSerializer.Serialize(
@@ -461,12 +465,16 @@ internal static class Cli
             }
             else
             {
-                await stderr.WriteLineAsync($"{Upscale.ModelFor(chosen)} is not installed, so {width}x{height} is generated directly, beyond the size the model was trained for.").ConfigureAwait(false);
+                // PB117: where it looked and the command that fetches it, so the miss is not a dead end.
+                string upscaler = Upscale.ModelFor(chosen);
+                await stderr.WriteLineAsync($"{upscaler} is in neither {Options.BundledModels} nor {options.ModelsFolder}, so {width}x{height} is generated directly, beyond the size the model was trained for. "
+                    + $"revelei-cli models download {upscaler} fetches it.").ConfigureAwait(false);
             }
         }
         else if (factor is { } asked && UpscaleVariant(upscalers, asked) is null)
         {
-            return await RefuseAsync(stderr, $"--upscale {asked} needs {Upscale.ModelFor(asked)}, which is in neither {Options.BundledModels} nor {options.ModelsFolder}. Download it from Revelei's Models panel.").ConfigureAwait(false);
+            return await RefuseAsync(stderr, $"--upscale {asked} needs {Upscale.ModelFor(asked)}, which is in neither {Options.BundledModels} nor {options.ModelsFolder}. "
+                + $"revelei-cli models download {Upscale.ModelFor(asked)} fetches it, as does Revelei's Models panel.").ConfigureAwait(false);
         }
 
         GenerationRequest request = new(

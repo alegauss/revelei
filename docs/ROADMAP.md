@@ -24,7 +24,6 @@
 
 ## Block K — Reframe that matches Ideogram
 
-- 📋 **PB117** (deps: PB116 ✅) (from: jogarei) **When Real-ESRGAN is missing, a large size is drawn straight from the model and the warning names no way to fetch it** — Jogarei's 2560x1440 backgrounds lost the PB111 upscale pass; the warning said only "not installed", and models --available hides the fix. → §PB117
 - 📋 **PB118** (deps: —) (from: jogarei) **An installed revelei-cli is not on PATH, so a script finds it through a path set by hand** — Jogarei TV draws every thumbnail with the CLI, and the installer and MSIX carry it but put nothing on PATH, while PB86 publishes the release. → §PB118
 
 ## Done when — PB90

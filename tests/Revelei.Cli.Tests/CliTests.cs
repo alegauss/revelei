@@ -157,6 +157,19 @@ public sealed class CliTests : IDisposable
 
         Assert.Equal(2, code);
         Assert.Contains("\n--upscale 4 needs realesrgan-x4plus", stderr, StringComparison.Ordinal);
+        Assert.Contains("revelei-cli models download realesrgan-x4plus fetches it", stderr, StringComparison.Ordinal); // PB117
+    }
+
+    [Fact]
+    public async Task ALargeSizeWithNoUpscalerSaysWhereItLookedAndHowToFetchIt()
+    {
+        // PB117: Jogarei's 2560x1440 backgrounds were drawn straight from the model, and the warning
+        // said only "not installed".
+        (int code, _, string stderr) = await Run("generate", "--prompt", "A red fox", "--out", Path.Combine(root, "x.png"), "--size", "2560x1440", "--models", Models, "--engine", "fake", "--steps", "1");
+
+        Assert.Equal(0, code);
+        Assert.Contains($"realesrgan-x2plus is in neither {Options.BundledModels} nor {Models}, so 2560x1440 is generated directly", stderr, StringComparison.Ordinal);
+        Assert.Contains("revelei-cli models download realesrgan-x2plus fetches it.", stderr, StringComparison.Ordinal);
     }
 
     [Fact]

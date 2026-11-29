@@ -334,30 +334,6 @@ What it takes:
 The seam score is the bench's own measure; nothing here calls or stores Ideogram. The
 side-by-side with Ideogram's outputs stays in Jogarei, which owns those files.
 
-### §PB117 Upscaler misses that name the way out
-
-Jogarei passed `--models` on 2026-11-27 and `generate --size 2560x1440` said
-"realesrgan-x2plus is not installed, so 2560x1440 is generated directly, beyond the size
-the model was trained for", then drew three backgrounds straight from FLUX.2 klein, 170
-s each: the case PB111 exists to avoid. The upscaler was copied into the models folder
-by hand.
-
-The filed cause, that `--models` hides the bundled folder, is not what happened: the CLI
-looks for the upscaler in `Options.BundledModels` and then in `--models` (`Cli.cs`, the
-`upscalers` library). Jogarei ran a source build, which has no bundled `models` folder
-at all (PB116 stages it), and Real-ESRGAN normally ships bundled, so nothing had ever
-downloaded it into the downloads folder either.
-
-What is left once PB116 stages it is that the miss reads as a dead end:
-
-- The automatic-upscale warning names the folders it looked in and the command that fetches
-  the model: `revelei-cli models download realesrgan-x2plus`.
-- The `--upscale` refusal names that command, not only the app's Models panel.
-- `models --available` lists the upscalers too; today `Offered` keeps diffusion models and
-  engines only, so the command that works is one no listing shows.
-- Tests: with no upscaler anywhere, the warning and the refusal both carry the download
-  command; `--available` lists `realesrgan-x2plus` and `realesrgan-x4plus`.
-
 ### §PB118 revelei-cli on PATH after an install
 
 Block K made `revelei-cli` good enough to replace Ideogram in Jogarei TV's thumbnails,

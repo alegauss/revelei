@@ -149,6 +149,21 @@ public sealed class CliDownloadTests : IDisposable
     }
 
     [Fact]
+    public async Task AvailableListsTheUpscalersThatDownloadFetches()
+    {
+        // PB117: models download realesrgan-x2plus worked, but no listing showed it, so a script that
+        // lost the upscale pass had no way to learn what to fetch.
+        (int code, string stdout, _) = await Run("models", "--available", "--models", Models, "--json");
+
+        Assert.Equal(0, code);
+        using JsonDocument answer = JsonDocument.Parse(stdout);
+        string?[] names = [.. answer.RootElement.EnumerateArray().Select(m => m.GetProperty("name").GetString())];
+        Assert.Contains("realesrgan-x2plus", names);
+        Assert.Contains("realesrgan-x4plus", names);
+        Assert.DoesNotContain("gfpgan-v1.4", names); // the app's photo models stay the Models panel's
+    }
+
+    [Fact]
     public async Task ADownloadWaitsWhileAnotherProcessHoldsTheFolder()
     {
         // The app holds the lock while it downloads; the CLI says so and waits, here until cancelled.

@@ -104,7 +104,10 @@ ships, on the result after the generation engine has exited and freed its video 
 larger than what the model drew, so they are as sharp as the original beside them. A `--size` past
 about 1.5 megapixels without `--upscale`, such as 2560x1440, is generated at half (or a quarter)
 of it and upscaled to it, since the models degrade above the size they were trained for. With
-`--json` the answer also names `model_width`, `model_height` and the `upscaler`.
+`--json` the answer also names `model_width`, `model_height` and the `upscaler`. When the upscaler
+is in neither the `models` folder beside the CLI nor the models folder, `--upscale` is refused and a
+large `--size` is drawn directly with a warning; both name the folders and the command that fetches
+it, such as `revelei-cli models download realesrgan-x2plus`.
 
 Before loading a model, the CLI compares the video memory it needs with what is free on the GPU.
 When another program holds the rest, it says how much is needed and how much is free, and starts
@@ -120,7 +123,9 @@ stops the run after the engine's current step.
 ### Downloading a model
 
 `models --available` lists what the catalog offers for generation: each model and quantisation
-with its download size and how it would run on this PC, the recommended one marked. The CUDA
+with its download size and how it would run on this PC, the recommended one marked, and the two
+Real-ESRGAN upscalers `--upscale` and a large `--size` use, marked installed when the installer
+put them beside the CLI. The CUDA
 engine, `engine-cuda12`, is listed only on a PC with an NVIDIA GPU.
 
 `models download <name>` fetches one into the models folder, the same way the app's Models panel
